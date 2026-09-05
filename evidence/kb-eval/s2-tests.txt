@@ -1,0 +1,8 @@
+ ✓ src/backend/services/ask-neatr.service.test.ts > askNeatr > ASK-18 the client is given a real timeout — the SDK default is ten minutes 2ms
+ ✓ src/backend/services/kb-search.service.test.ts > kbSearch — the tenant and audience pre-filter > KB-SRCH-19 the corpus cap is applied to a SORTED query, not an arbitrary page 0ms
+ ✓ src/backend/services/kb-search.service.test.ts > kbSearch — the tenant and audience pre-filter > KB-SRCH-23 the corpus scan is actually bounded 0ms
+ ✓ src/backend/services/kb-search.service.test.ts > kbSearch — the tenant and audience pre-filter > KB-SRCH-20 the date shown is when it was PUBLISHED, not when it was last touched 1ms
+ ✓ src/backend/services/kb-search.service.test.ts > kbSearch — the tenant and audience pre-filter > KB-SRCH-21 an article published before publishedAt existed shows NO date, never a wrong one 0ms
+ ✓ src/backend/services/kb-search.service.test.ts > kbSearch — the tenant and audience pre-filter > KB-SRCH-22 warns when the corpus scan comes back exactly full 18ms
+ ✓ src/backend/services/kb-search.service.test.ts > kbSearch — the tenant and audience pre-filter > KB-SRCH-15 carries the context header, so 5C's Laundry is not 5D's 0ms
+      Tests  42 passed (42)

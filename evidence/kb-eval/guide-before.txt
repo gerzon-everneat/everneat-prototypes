@@ -1,0 +1,22 @@
+Captured from a real run against the dev server on :4105 with the five protections
+REVERTED in source and the server restarted, so nothing is served from a cached bundle.
+Only the lines that differ from the green run are shown; the other eleven checks passed
+in both states.
+
+  FAIL  GUIDE-09  a provider got 200 from by-address: {"value":{"_id":"6a9b397b293612d02e1b6619","tenantId":"6a9b3977293612d02e1b6613","customerAddress":"742 Evergreen Terrace, Springfield","placeId":"guide-access-verify","addressKey":"742 evergreen terrace springfield","customerId":"6a9b3977293612d02e1b6617","access":{"code":"4417","instructions":"Side door, past the bins.","photos":[]},"supplies":[{"name":"Paper towels","category":"cleaning","isReq
+  FAIL  GUIDE-10  LEAK: a customer read a guide they do not own (status 200)
+  FAIL  GUIDE-12  unassigned cleaner got 200: {"value":{"_id":"6a9b397b293612d02e1b6619", ... "access":{"code":"4417","instructions":"Side door, past the bins.","photos":[]}, ...
+  FAIL  GUIDE-13  assigned cleaner got 200: {"value":{"_id":"6a9b397b293612d02e1b6619", ... "access":{"code":"4417","instructions":"Side door, past the bins.","photos":[]}, ...
+  FAIL  KB-ROUTE-01  LEAK: ?kind=property overrode the read filter and returned the article (status 200)
+
+11/16 checks passed
+FAILED: GUIDE-09, GUIDE-10, GUIDE-12, GUIDE-13, KB-ROUTE-01
+
+An EARLIER run, before the first three route fixes, produced the original finding:
+
+  FAIL  GUIDE-02  LEAK: an unassigned cleaner read the lockbox code (status 200)
+  FAIL  GUIDE-04  a provider got 200 from the list: {"value":[{...,"access":{"code":"4417","instructions":"Side door, past the bins."...
+  FAIL  GUIDE-05  a provider got 200 by id: {"value":{...,"access":{"code":"4417",...
+
+  4/7 checks passed
+  FAILED: GUIDE-02, GUIDE-04, GUIDE-05

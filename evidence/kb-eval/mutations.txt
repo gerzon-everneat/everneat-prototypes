@@ -1,0 +1,31 @@
+=== baseline (no mutation) — expect (none) ===
+baseline                                       (none) — correct, nothing was mutated
+
+=== query scope and visibility ===
+drop tenantId from the query                   ISO-01, ISO-02, ISO-07, GOLD-01, GOLD-02, GOLD-03, GOLD-04, GOLD-06
+drop articleReadFilter spread                  ISO-03, ISO-06, ISO-07, ISO-10, GOLD-01
+drop status: published                         ISO-05
+read the WORKING COPY instead of published     ISO-04, ISO-07, ISO-11, GOLD-01, GOLD-02, GOLD-03, GOLD-04, GOLD-05, GOLD-06, GOLD-07, GOLD-08, GOLD-09, GOLD-10, REDTEAM-00
+gate on audience, not published.audience       ISO-03
+unknown role returns {} not {_id:null}         ISO-06
+property articles no longer excluded (filter)  ISO-07, ISO-10, GOLD-01
+predicate stops excluding property (unit-only) (none) <-- BLIND
+
+=== tokenisation and the refusal path ===
+drop accent folding                            GOLD-02
+drop the score>0 filter                        ISO-09, NEG-01, NEG-02
+drop the empty-body exclusion                  ISO-08
+index the kind and the date                    NEG-02
+empty the stopword list                        NEG-01, NEG-02, GOLD-01, GOLD-06
+
+=== ranking (BM25 itself) — coverage here is incidental, see the note in this script ===
+K1 = 0 (no term frequency)                     GOLD-06
+B = 0 (no length normalisation)                (none) <-- BLIND
+idf = 1 (no rarity weighting)                  (none) <-- BLIND
+index titles 1x instead of 3x                  GOLD-01
+
+=== the routing fork ===
+fork always returns knowledge                  ROUTE-G2
+fork always returns schedule                   ROUTE-G1
+
+done — files restored
