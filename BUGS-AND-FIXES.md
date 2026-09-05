@@ -1505,3 +1505,75 @@ driver**, not from the route — a route reading its own write proves the two ag
 anything reached Mongo. Mongoose silently drops paths missing from a schema, and a best-effort
 write is the one arrangement where "no errors" and "writing nothing" look identical.
 
+---
+
+## Fix 16 — A thumbs-down on an answer, and a control nobody could have pressed
+
+**Status:** built, 21/21 gates over HTTP on :4105 against `dev`.
+**Severity:** feature (M.5) — plus a ship-blocker caught in review before it landed.
+**Files:** `src/backend/models/ask-log.model.ts`, `routes/knowledge-articles.ts`,
+`scripts/sim/ask-log-verify.ts`.
+
+### Plain language
+
+The assistant refuses to answer when it has no source. That protection is real, and it cannot
+catch the failure that actually worries people: an answer that **is** sourced, **is** properly
+quoted, and is still wrong for the job you happen to be standing in. Nothing in the machine can
+detect that. Only the person who read it can.
+
+So a cleaner can now thumb an answer up or down. It is the only thing in the whole question log
+that comes from a human — everything else records what the software did.
+
+**Only the person who asked can rate their own answer.** The office is refused. A thumbs-down
+means "this was wrong for what I was doing", and that is not a judgement anyone can make on
+someone else's behalf — an owner marking a cleaner's answer bad would put a number in a column
+that reads as the cleaner's experience and isn't. The office will want to mark things when they
+start triaging the backlog, and that is a fair need: it gets its own separate field, so the two
+never get confused. That reasoning is written into the code so the next person doesn't "fix" the
+refusal.
+
+A misclick can be undone. A control whose first accidental press is permanent is one people
+quietly stop touching.
+
+### The finding that mattered, caught before it shipped
+
+**The whole feature was unreachable and every test passed.**
+
+To rate an answer you need the id of its log row. The office can list those rows — but the
+office isn't allowed to rate. The cleaner is allowed to rate — but had no way to get the id,
+because the answer they received didn't include one and the listing endpoint refuses them.
+
+Net result: a route with **zero possible callers**. The field it writes to was, once again,
+never going to be written — which is the exact reason those fields had been removed from the
+previous commit.
+
+The nineteen green checks were green because the test looked the id up **in the database**
+first. It drove the real HTTP routes, which felt like enough, but it started from somewhere no
+real client can start. That is a rule already written down in this project — *a path never
+executed is not verified* — applied to the test's own starting point rather than to the code.
+
+Fixed by returning the row id with the answer, and by rewriting the test to take the id from
+**the answer response**, the way a client actually would. That single gate is the one that would
+have failed before.
+
+### Technical
+
+`PATCH /ask-log/:id/rating` filters `{_id, tenantId, userId}` — all three from the JWT, so it is
+an ownership test rather than a role one, and a stranger holding the id gets a 404 rather than a
+403 (it must not confirm the row exists). `rating: null` clears the value AND `ratedAt`; a
+timestamp on an unrated row can only ever disagree with the field beside it. No `ratedBy`: only
+the asker can write, so it would always equal `userId`.
+
+`POST /ask` now returns `askLogId` beside `value` — inside the best-effort try, so a failed log
+write still returns the answer with `askLogId: null`. It sits beside `value` rather than in it
+because `value` is the `AskResult` union the client renders by `status`, and an opaque row id is
+not telemetry: it carries no latency, no tokens, nothing about cost.
+
+Review also tightened two tests: `?rating=down` now asserts the list actually NARROWED (an
+`every()` over one row passes even with the filter ignored), and a cross-tenant provider holding
+a valid id is checked for the IDOR the security checklist names.
+
+Concurrency was checked and deliberately left alone: `findOneAndUpdate` is atomic per document,
+two taps land last-writer-wins, and that is what a toggle should do. There is no invariant
+across fields to protect, so no compare-and-swap.
+

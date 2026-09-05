@@ -74,7 +74,9 @@ Last updated: 2026-09-05.
 - [x] M.3 Cost and latency per question — `latencyMs`, in/out/cache tokens on every row,
       including on a TRUNCATED answer, which is a call that was made and billed
 - [x] M.4 Wire the golden set as a runnable eval — `pnpm run eval:kb` · `203f8373`
-- [ ] M.5 A thumbs-down on an answer — the cheapest monitoring there is
+- [x] M.5 A thumbs-down on an answer — the ONLY field in the log written by a human, and the
+      only signal that can catch a sourced-but-wrong answer. Asker-only (the office gets its own
+      `triage` field when M.2's screen needs one). See **Fix 16**
 
 ### R3 — Availability and dispatch · *item list DERIVED, confirm before building*
 
