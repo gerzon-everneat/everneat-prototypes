@@ -127,7 +127,10 @@ Last updated: 2026-09-05.
 
 - [x] Review endpoint exists · `reviews.ts`, plus per-subject read authorisation · `9b908709`
 - [ ] 6.1 Complaints with photos
-- [ ] 6.2 Surface on-time numbers — `onTimeRate` in `provider-earnings.ts`; nothing renders it
+- [x] 6.2 Surface on-time numbers — the OFFICE half shipped 2026-06-13 (`ba1b743e`, in `main`);
+      the note "nothing renders it" was stale. The cleaner's own view now sits on their Pro portal
+      Reviews screen, same component and endpoint. Review also found punctuality could be rewritten
+      retroactively by a later office edit. See **Fix 19**
 - [ ] 6.3 Policy: what a complaint *does* · **owner decision, not code**
 - [ ] 6.4 A review names ONE provider — fix at the write if a provider-facing view ships
 

@@ -1781,3 +1781,76 @@ Not verified at runtime, for want of the fixture: the provider-403 path (the smo
 office account only) and cross-tenant scoping. Both are single shared predicates used identically
 by the extra-time sibling.
 
+---
+
+## Fix 19 — A cleaner can see their own punctuality, and the number stopped changing behind them
+
+**Status:** built and verified. **14/14** over real HTTP against the dev DB
+(`npx tsx scripts/sim/ontime-verify.ts`), plus a screenshot of the card on the Pro portal.
+**Severity:** feature (R6.2), plus a **live scoring bug** found in review — a cleaner's
+punctuality record could be changed retroactively by an office edit made weeks later.
+**Files:** `src/features/people/providers/OnTimeCard.tsx`,
+`src/features/pro/profile/ProProfileReviews.tsx`, `src/backend/routes/provider-earnings.ts`,
+`scripts/sim/ontime-verify.ts` (new).
+
+### First: the board was wrong
+
+R6.2 says "`onTimeRate` exists; nothing renders it". The office half **shipped on 2026-06-13** and
+is in `main` — the card has been on the office's provider Reviews tab for three months. What was
+actually missing was the other half of the story: *"As a cleaner, I want my on-time record
+visible, so it is a fact rather than an impression."* The person the number is about could not see
+it.
+
+### Plain language
+
+The cleaner's own punctuality now appears on their Reviews screen in the Pro portal — the same
+component, reading the same endpoint, as the card the office looks at. That last part is the whole
+point: a record about you is only worth anything if it is demonstrably the one being used. A
+second card built to show "the same" number would drift on rounding, on the period it defaults to,
+or on which tier a percentage falls into, and then two screens quietly disagree about the same
+person.
+
+The words change, and nothing else does. Telling the office "use as a signal, not a benchmark" is
+sensible; saying it to the cleaner reads as the company hedging about their record.
+
+### The finding that mattered: punctuality could be rewritten weeks later
+
+Every check-in freezes the schedule it was judged against, so that editing a booking afterwards
+cannot retroactively make someone late. That is the stated rule, and half of it did not work.
+
+When a job has **no arrival window**, the check-in stores the window baseline as an explicit
+**null** — meaning "there was no window". The query asked `$ifNull`, which cannot tell "recorded
+as null" from "never recorded at all", so it fell through to the booking's **current** window.
+
+The failure in full: a cleaner arrives at 09:05 for a 09:00 job with no window — on time, inside
+the ten-minute grace. Weeks later the office edits that booking to 08:00 with a window ending
+08:30. The same arrival is now scored **late**, and nothing on any screen says why. The scheduled
+time was protected; the window was not.
+
+Fixed by asking a different question — "did this check-in freeze a baseline at all?" — using the
+field that is always written when one is, so a null window now correctly means *there was no
+window* rather than *look at today's*.
+
+**Proven by reverting it.** With the old code the seeded fixture scores 5 of 8 instead of 6 of 8.
+The existing gates could not have caught it: every one of them either omitted that field or set
+the baseline equal to the live value, which is exactly the case where the bug is invisible.
+
+### The other five
+
+- **The script exited 0 on failure.** A chained command or a CI step would have read a failed run
+  as a pass. It sets a non-zero exit now, like its siblings.
+- **Nothing tested tenant scoping.** All fixtures shared one tenant, so the tenant filter could
+  have been deleted from the query with every gate still green — and a cross-tenant read is the
+  leak that would actually matter. There is now a booking belonging to another company, and a gate
+  that another company's office sees only its own.
+- **Three more mutations survived**: the deadline quietly becoming exclusive (no fixture arrived
+  *exactly* on it), the completed-only filter being dropped (every fixture was completed), and the
+  date window being dropped (nothing contrasted week with year). One fixture each.
+- **The "not enough data" message was false for half the people who would see it.** The flag fires
+  either for too few jobs *or* for too few check-ins. A cleaner with 100 jobs and 50 check-ins was
+  told "not enough jobs yet — it fills in as you go": there are plenty of jobs, and it will not
+  fill in until they start checking in. The two cases now say different things, and the second one
+  names the thing they control.
+- **A failed request rendered as a fact about the person.** With no error branch, a 500 printed
+  "No arrivals recorded" — telling a cleaner their record is empty when it may be full.
+
