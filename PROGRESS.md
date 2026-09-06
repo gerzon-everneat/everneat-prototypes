@@ -118,7 +118,9 @@ Last updated: 2026-09-05.
 - [ ] 5.4 Room screen — guide folded in, restock counts, per-room photos
 - [ ] 5.5 Photo auto-classification, room + before/after
 - [ ] 5.6 Voice notes → action items
-- [ ] 5.7 **Reduce scope** — mirrors the shipped `extra-time.ts`; needs its own pricing function
+- [x] 5.7 **Reduce scope** — API half built: request → office approve/reject, priced as a SHARE of
+      what the job sold for (not the rate card), refused once the customer has paid. The provider's
+      own screen is mobile and unbuilt. See **Fix 18**
 - [ ] 5.8 Crew division of labour — room-level claim *(artifact says verify first)*
 
 ### R6 — The feedback loop · *DERIVED*

@@ -1689,3 +1689,95 @@ simply stopped recompiling. A native rewrite of the file does not wake it — on
 The confirming grep is the useful part: without it the obvious conclusion is that the fix is
 wrong, and the next hour goes into editing correct code.
 
+---
+
+## Fix 18 — Work that was not done, taken off the bill
+
+**Status:** built and verified against the dev DB. 17 unit gates, and **23/23 over real HTTP**
+(`node scripts/sim/reduce-scope-smoke.mjs`), driving request → approve → reject through the live
+routes and restoring the booking in a `finally`.
+**Severity:** feature (R5.7), plus seven defects found by adversarial review before it landed —
+three of which moved money the wrong way.
+**Files:** `src/backend/lib/reduce-scope.ts` (new), `src/backend/lib/reduce-scope.test.ts` (new),
+`scripts/sim/reduce-scope-smoke.mjs` (new), `src/lib/finance-archive.ts`,
+`src/lib/series-apply.ts`, `src/backend/models/booking.model.ts`, `src/backend/routes/booking.ts`.
+
+### Plain language
+
+The sibling of "I need more time", pointing the other way. A room was occupied, the laundry never
+got started, the family asked for the kitchen only — work that was sold and is not going to be
+done. Today that is a phone call and a price somebody remembers to change afterwards, or does
+not, and the visit bills for work nobody did. That is the version of this the customer notices.
+
+Now it is the same shape of fact as an extension: reported from the job, approved by the office,
+priced once, and written in a single change that moves the price, the tax-inclusive total, the
+time estimate and the end of the visit together.
+
+**A job the customer has already paid for is refused.** That is the difference between this and
+"more time", and it is the whole reason this needed its own gate. An extension adds to a bill
+nobody has settled yet. A reduction applied after the card has gone through does not hand any
+money back — it just lowers the price underneath a payment that already happened, so the booking
+then claims to be worth less than what was taken for it and the difference the customer is owed
+exists nowhere. That has to be a refund, which is a different thing with its own record. The
+office is told exactly that, and can still *decline* the request, so nothing sits stuck.
+
+### The seven findings, and why three of them were about money
+
+1. **The credit was valued at the rate card, not at what the job sold for.** A 120-minute job
+   listing at $50/h but sold for $80 on a weekly plan earns $40 an hour. Crediting an hour back at
+   $50 refunds more than that hour ever earned — and inconsistently: two 60-minute reductions
+   credited a different total from one 120-minute reduction. Same work removed, two answers. It is
+   now a proportional share of what the booking was actually sold for, which is path-independent,
+   can never exceed the job's own value, and prices removed work at exactly what was charged for
+   it.
+2. **The money gate was check-then-act.** It asked "has the customer paid?" and then wrote,
+   without re-asking in the write itself. A card settling in that gap would have dropped the price
+   under a captured charge — the exact outcome the gate exists to prevent. The write now repeats
+   the three payment states, which is what two sibling routes in the same file already do.
+3. **The end of the visit was shortened by the wrong number.** The time estimate is *labour*; the
+   end of the visit is *wall clock*, and they differ by how many cleaners are there. Taking 60
+   labour minutes off a two-person job ends it 30 minutes earlier, not 60 — so the booking would
+   have released both cleaners half an hour before they actually left, and the scheduler would
+   have offered that time to someone else while they were still in the house.
+4. **An extension and a reduction could both be pending at once**, and approving both would
+   silently discard whichever was approved first while still recording it as applied. Only one
+   open request per booking now, across both.
+5. A reduction could be carried across a whole recurring plan, turning "a guest was in the bedroom
+   this morning" into a permanent discount on every future visit.
+6. Two taps in the same second could both file a request.
+7. The end-of-visit floor was anchored to the start rather than the promised arrival window.
+
+### The tests were the other half of the review
+
+Four of the original gates would have passed with the protection deleted, and the review named
+which mutation each would survive. That mattered here more than usual — this project has now been
+bitten three separate times by a green test that proved nothing.
+
+- "Double approve is refused" passed because the two calls were **sequential**, so an ordinary
+  status check answered first and the compare-and-swap was never reached. It now fires both
+  approvals **at the same instant**; the CAS is the only thing that can separate them.
+- "Refused once the customer has paid" only ever drove the *request* gate, so deleting the
+  *approve* gate — the one finding 2 is about — left it green. There is now a gate that stages a
+  valid request, lets the card settle, and only then approves.
+- "The end time moved" would have passed with the sign flipped. It now asserts the direction and
+  the crew-adjusted size, and the fixture uses a **two-person crew**, because with one person
+  wall and labour minutes are identical and the bug being fixed is invisible.
+- The price assertion re-derived the implementation's own formula, so it could only ever confirm
+  the code agreed with itself. Beside it now sits the business truth: **removing work must not
+  change what a minute of this job costs.**
+
+Finding 3 was itself caught by the strengthened test — the first fix recomputed the end time from
+scratch, which also re-applied today's roster and moved an end by two hours on a thirty-minute
+reduction. Approving a reduction has to change what the reduction changes and nothing else.
+
+### Known-open, recorded rather than fixed
+
+`cloneBookingTo` copies `priceBreakdown` wholesale, so a reduction approved on a recurring plan's
+*template* visit is still inherited by visits generated afterwards. This is the under-bill twin of
+an over-bill hazard extra time already has and `series-apply.ts` already records; closing it means
+changing how the generator prices a copied visit, which is a bigger change than this item.
+
+Not verified at runtime, for want of the fixture: the provider-403 path (the smoke drives the
+office account only) and cross-tenant scoping. Both are single shared predicates used identically
+by the extra-time sibling.
+
