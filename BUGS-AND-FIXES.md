@@ -1854,3 +1854,82 @@ the baseline equal to the live value, which is exactly the case where the bug is
 - **A failed request rendered as a fact about the person.** With no error branch, a 500 printed
   "No arrivals recorded" — telling a cleaner their record is empty when it may be full.
 
+---
+
+## Fix 20 — A cleaner stayed late once, and every future visit was billed for it
+
+**Status:** fixed and verified. **15/15** end to end over the real `POST /:id/repeat` against the
+dev DB, 14 unit gates, 559/559 across the backend suites.
+**Severity:** **live billing bug**, shipped with extra time weeks ago — production rows already
+carry it.
+**Files:** `src/backend/lib/clone-price.ts` (new), `clone-price.test.ts` (new),
+`scripts/sim/clone-price-carryover.ts` (new), `src/backend/services/booking-clone.service.ts`,
+`src/backend/lib/extra-time.ts`, `src/backend/lib/reduce-scope.ts`.
+
+### Plain language
+
+A cleaner finds the job needs another half hour. The office approves it, the customer is charged
+$50 more, everyone is happy. That is a fact about **one Tuesday**.
+
+Copying a booking carried the whole price across, and the recurring generator builds every future
+visit from the plan's **first** one — re-read on every tick. So that half hour became a permanent
+$50 surcharge on every visit for as long as the plan runs, and 30 minutes added to every slot,
+holding the crew out of availability for time nobody bought. Nothing on any screen said why. A
+scope reduction leaked the same way, as a permanent discount the business never agreed to give.
+
+Measured before the fix, on the real endpoint: a $400 job cloned at **$450**, 270 minutes instead
+of 240, still carrying the "Extra time (30min)" line. The reduction case cloned at **$300**.
+
+The clone already knew this class of mistake — it deliberately drops the checklist **ticks**,
+because a task somebody completed is not a property of next week's visit. The price never got the
+same treatment.
+
+### The finding that changed the fix
+
+The first version reversed the adjustment using the amount the approval recorded. Review showed
+that is wrong, and dangerously so.
+
+Three shipped screens — the Edit wizard's save, the customer portal's modify sheet, and the
+Billing tab's adjustment — rewrite the whole price from a **fresh quote** and leave the approval
+record sitting there. After any of them the $50 is already gone. Subtracting it again would have
+cloned every future visit at **$350**: a fix that quietly invents a new wrong number, in the
+opposite direction, on bookings nobody had touched deliberately. The reduction case would have
+cloned at $500.
+
+So the reversal now reads the **line item** instead. It is written in the same operation as the
+money it explains, and a fresh quote replaces the whole list and takes it along — so its presence
+*is* the proof the adjustment is still in the price. No line, no reversal, and the booking is
+copied exactly as before. The safe direction: leave a pre-existing problem alone rather than
+create a new one.
+
+Two more from the same review:
+
+- **A fully-reduced visit cloned tax-free.** Reducing a whole visit to $0 leaves nothing to
+  recover a tax rate from, so the clone was rebuilt at $400 with $400 tax-inclusive — and that
+  tax-inclusive figure is exactly what gets charged to the card. The rate now comes from the
+  stored tax lines, which survive a zero. An *empty* tax list still means genuinely untaxed,
+  because that is what an admin exemption looks like.
+- **An admin-typed line could be silently deleted.** Old bookings have no marker, so they are
+  matched by label — and an admin can type any label they like. One reading "Extra time (as
+  agreed)" would have been stripped from the copy while its money stayed in the total. The match
+  is now the exact generated format, and only on bookings that actually carry an approved
+  adjustment.
+
+### The tests, again
+
+Review named the mutations each gate would survive, and one mattered: **nothing checked the
+clone's slot**, so the line that shortens it could be reverted with everything still green. There
+is now a gate for it — measured against an untouched booking's clone rather than a guessed
+number, because a slot is the estimate plus a travel buffer. Reverting that line puts the copy at
+300 minutes against the control's 270; restored, they match.
+
+The end-to-end script also left three chat threads behind on every run, because repeating a
+booking creates one. It cleans them up now.
+
+### Known-open, recorded not fixed
+
+The Billing tab's "apply to all future visits" pushes the stored price to every sibling, so a
+one-off can still travel that way — and those visits hold no approval record, so nothing can
+reverse them afterwards. That is an office pressing a button on purpose rather than a generator
+running unattended, and narrowing it is a decision rather than a fix.
+
