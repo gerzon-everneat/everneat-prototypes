@@ -1577,3 +1577,115 @@ Concurrency was checked and deliberately left alone: `findOneAndUpdate` is atomi
 two taps land last-writer-wins, and that is what a toggle should do. There is no invariant
 across fields to protect, so no compare-and-swap.
 
+---
+
+## Fix 17 — The screen that turns unanswered questions into a writing list
+
+**Status:** built and verified at runtime on :4104 against `dev`, before AND after the review.
+
+Before: asked a real question as the Owner, pressed **No**, and watched that same answer appear
+on the office's Questions tab tagged *Marked wrong* with its text, its sources, `2.9s` and
+`961 in · 162 out`.
+
+After the eight review fixes (`pnpm run check` 0 errors, `pnpm run build` green): the filter chip
+now resolves to `#f4f4f5` on `#171717` instead of dark-on-dark; one deduped chip reads *Travel and
+drive time pay · 3 quotes*; a schedule question ("What time do I start tomorrow?") answers from
+the booking join and its source renders as a `SPAN` while the real article stays a `BUTTON` — the
+dead link is structurally gone, checked in the DOM rather than from a screenshot; the log row for
+it reads *answered from your bookings* instead of "1 article read"; and the summary line correctly
+says *All 2 questions asked so far were answered.* Not runtime-verified, for want of the accounts
+and volume to produce them: the Intern-hidden tab, the rating-failure message, and *Show more*.
+**Severity:** feature (M.2 + the M.5 screen half), plus one self-inflicted corruption caught in
+review.
+**Files:** `src/features/documentation/knowledge/aiAgent/QuestionLog.tsx` (new),
+`aiAgent/AskNeatr.tsx`, `documentation/api.ts`, `knowledge/KnowledgeBase.tsx`, `src/Private.tsx`.
+
+### Plain language
+
+Everything behind this shipped in Fixes 15 and 16: every question is logged with what came back,
+what it cost, and whether the person who asked thought it was right. None of it was on a screen.
+This is the screen.
+
+**It opens on the refusals, not on the traffic.** A question the assistant could not answer is
+not an error to triage away — it is an article somebody needed while they were working and could
+not find, written in their own words. That list is the writing backlog, generated for free by the
+people who wanted it, so it is the default view rather than a tab behind "all questions".
+
+The second thing it shows is the one failure the machine cannot detect on its own. The pipeline
+refuses an answer it cannot source; it cannot refuse one that is sourced, quoted, and still wrong
+for the job someone was standing in. Only the reader sees that, which is what the thumbs are for,
+and a thumbed-down row with the answer printed beside it is the only place that failure ever
+becomes visible.
+
+### What the review found — eight defects, in a screen that "worked"
+
+The screen demonstrably worked end to end before any of this was found. That is the point.
+
+1. **Every dash, apostrophe and ellipsis on the screen was garbage, and I did it myself.** The
+   file was double-encoded: 106 mojibake sequences and a stray BOM. Cause: a
+   `Get-Content`/`Set-Content` roundtrip in PowerShell 5.1, which reads UTF-8 as cp1252. I ran it
+   to try to wake a dead file watcher. It compiled, `tsc` was clean, and the only symptom was
+   `Loadingâ€¦` and `Couldnâ€™t load the questions` on a screen nobody was reading closely yet.
+2. **The summary sentence could state the opposite of the truth.** It counted only `no_matches`
+   as unanswered and treated everything else as answered — so during an API-key outage that
+   refused five of seven questions it announced *"All 7 questions asked so far found answers in
+   your own articles."* Now three branches: nothing written down, refused for another reason
+   (an outage or a retrieval fault, neither fixed by writing an article), or genuinely all
+   answered.
+3. **A failed thumbs press could leave the screen showing a rating the server never received.**
+   The rollback restored the previous *displayed* value, which on a second press was itself
+   still in flight. Press Yes, then No before Yes resolves, have both fail: the screen settles on
+   **Yes** and the database holds nothing. Two guards now — a sequence number so only the newest
+   reply may repaint, and a per-answer queue so the server sees presses in the order they were
+   made. And a failure now says so out loud instead of letting the pill flick off silently.
+4. **A schedule answer's source offered to open an article that does not exist.** "What time do I
+   start tomorrow?" is answered from the caller's own bookings, and the source attached is a
+   document the server built — its id is the sentinel `"schedule"`, not an article. Clicking it
+   404s into an *empty article editor, Save and Publish and all*, for a row that was never
+   created. The source is still shown; it just no longer pretends to open. The same dead link
+   already existed in the assistant's own answer card, so it is fixed at one shared predicate
+   rather than at the door this change happened to add.
+5. **The log claimed "1 article read" for a question that read none of them** — the same sentinel
+   riding in the article-count field. A schedule row now says *answered from your bookings*.
+6. **The tab was shown to a role the server refuses.** The whole Documentation tree admits Owner,
+   Admin **and Intern**; the log route admits Owner and Admin. An Intern saw the tab, got a
+   refusal, and was told *"if you are signed in as a cleaner you will not see it"* — they are not
+   a cleaner, and the same Intern can ask questions and rate the answers. The tab is now hidden
+   for them (clarity only — the server is still the gate) and the message no longer names a cause
+   this screen cannot know: an Owner watching a 500 was being told the screen worked as intended.
+7. **One article cited three times rendered as three identical chips**, all opening the same page.
+   One chip per article now, carrying the quote count.
+8. **"Showing 100 of 340" with no way to reach the other 240.** A *Show more* grows the window
+   rather than paging it — `skip` over a newest-first list shifts under the reader every time
+   somebody asks a question, which is exactly how a row slides off page 1 into a page nobody
+   revisits.
+
+Also fixed: the active filter chip painted **dark text on a dark pill**, because it used
+Tailwind's `dark:` variant. This app's dark mode is `[data-theme="dark"]`; the `dark:` variant
+reads the operating system's setting, so the two are completely decoupled and the chip went black
+on a light screen the moment the machine was in dark mode. Both occurrences now use the app's own
+`bg-light-tabs` token, which is defined in both themes.
+
+### Technical
+
+`GET /ask-log` already returned rows plus a tenant-wide `summary` keyed by outcome, so every count
+on the screen comes from the server's own aggregate and never from `rows.length` — a proportion
+computed over one page silently answers a different question each time the page size changes.
+`total` is the filtered count and `summary` is tenant-wide; the chip badge and the "Showing X of
+Y" line are both written against that distinction rather than around it.
+
+`rateAnswer` now invalidates the `ASK_LOG` list. The previous comment argued it must not, on the
+grounds that the rater is a cleaner who would then refetch an office-only route. Both halves were
+wrong: in this client the rater is office staff (the tree sits behind the `operations`
+permission), and RTK Query does not refetch a query nobody is subscribed to — it drops the cache
+entry. The old reasoning produced the right behaviour for reasons that did not hold, which is the
+kind of comment that gets copied.
+
+**The dev server's file watcher can die, and a stale bundle then fakes a broken fix.** Two hard
+reloads showed old text with no HMR error and the server plainly alive. It was not the browser:
+`grep -rl "<a string only the new code has>" .next/static .next/server` found the new string in
+**no** build output, and `.next/static` had not been written since before the edit. Webpack had
+simply stopped recompiling. A native rewrite of the file does not wake it — only a restart does.
+The confirming grep is the useful part: without it the obvious conclusion is that the fix is
+wrong, and the next hour goes into editing correct code.
+

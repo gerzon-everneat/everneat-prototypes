@@ -69,14 +69,15 @@ Last updated: 2026-09-05.
 
 - [x] M.1 Every question logged — route, outcome, article ids, latency, tenant, user, **and the
       answer text + citations**. `ask_logs`, no TTL (the refusals ARE the backlog). See **Fix 15**
-- [~] M.2 The "questions nobody could answer" view — the BACKEND half is done
-      (`GET /ask-log?outcome=no_matches`); the screen is the next chunk
+- [x] M.2 The "questions nobody could answer" view — the screen is built and opens ON the
+      refusals, because that list is the writing backlog in the askers' own words. Thumbed-down
+      answers are its second filter. See **Fix 17**
 - [x] M.3 Cost and latency per question — `latencyMs`, in/out/cache tokens on every row,
       including on a TRUNCATED answer, which is a call that was made and billed
 - [x] M.4 Wire the golden set as a runnable eval — `pnpm run eval:kb` · `203f8373`
 - [x] M.5 A thumbs-down on an answer — the ONLY field in the log written by a human, and the
       only signal that can catch a sourced-but-wrong answer. Asker-only (the office gets its own
-      `triage` field when M.2's screen needs one). See **Fix 16**
+      `triage` field when M.2's screen needs one). Route in **Fix 16**, the buttons in **Fix 17**
 
 ### R3 — Availability and dispatch · *item list DERIVED, confirm before building*
 
