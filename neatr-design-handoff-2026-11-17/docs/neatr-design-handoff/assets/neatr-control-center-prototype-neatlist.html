@@ -2526,6 +2526,54 @@ details.nb-room.skip>summary b{text-decoration:line-through;color:var(--muted-fg
 <div class="scrim" id="scrim"></div>
 <aside class="drw" id="drw" aria-label="Item detail" aria-hidden="true"></aside>
 
+<!-- Neatlist import modal -->
+<div class="nl-back" id="nlback" aria-hidden="true"></div>
+<div class="nl-modal" id="nlmodal" role="dialog" aria-modal="true" aria-labelledby="nltitle" aria-hidden="true">
+  <div class="nl-h">
+    <div style="min-width:0;flex:1">
+      <div class="nl-brand"><i></i>Neatlist marketplace</div>
+      <div class="dt" id="nltitle">Import provider from Neatlist</div>
+      <div class="dm">Pull a vetted Neatlist pro into this Neatr workspace. Neatlist keeps the marketplace profile; Neatr becomes the system of record for scheduling, dispatch, and payroll.</div>
+    </div>
+    <div class="nl-stepper" aria-label="Steps">
+      <span class="nl-step on" id="nlst1"><span class="n">1</span>Find pro</span>
+      <span class="nl-step" id="nlst2"><span class="n">2</span>Review</span>
+      <span class="nl-step" id="nlst3"><span class="n">3</span>Add to Neatr</span>
+    </div>
+    <button class="x" type="button" id="nlclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div class="nl-body">
+    <div class="nl-left">
+      <div class="nl-search">
+        <div class="fld" style="flex:1;min-width:0;max-width:none">
+          <label for="nlq" style="position:absolute;left:-9999px">Search Neatlist pros</label>
+          <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="nlq" type="search" placeholder="Search by name, email, phone, or skill" autocomplete="off">
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <span class="chip c-outline" id="nlcount">0 available</span>
+          <span class="chip c-outline">Source: Neatlist directory</span>
+          <span class="chip c-site" id="nlsynced">Synced just now</span>
+        </div>
+      </div>
+      <div class="nl-pane-h"><b>Neatlist pros</b><span id="nlsub">Verified, open-to-work cleaners you can add to Neatr</span></div>
+      <div class="nl-list" id="nllist" role="listbox" aria-label="Neatlist pros"></div>
+    </div>
+    <div class="nl-right">
+      <div class="nl-pane-h"><b>Provider preview</b><span id="nlpreviewsub">Select a pro to review their Neatlist profile</span></div>
+      <div class="nl-preview" id="nlpreview"></div>
+      <div class="nl-foot">
+        <div class="left" id="nlfootnote">Imports are idempotent by email. If the provider already exists in Neatr, the row is skipped (no role/tenant reassignment).</div>
+        <div class="right">
+          <button class="btn" type="button" id="nlcancel">Cancel</button>
+          <button class="btn pri" type="button" id="nlimport" disabled>Import to Neatr</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
 <script>
 const T0=7*60,T1=21*60,NOW=16*60+58;
 const done=new Set();   // items approved from the panel
@@ -5984,52 +6032,5 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"){var m=docum
 
 </script>
 
-
-<!-- Neatlist import modal -->
-<div class="nl-back" id="nlback" aria-hidden="true"></div>
-<div class="nl-modal" id="nlmodal" role="dialog" aria-modal="true" aria-labelledby="nltitle" aria-hidden="true">
-  <div class="nl-h">
-    <div style="min-width:0;flex:1">
-      <div class="nl-brand"><i></i>Neatlist marketplace</div>
-      <div class="dt" id="nltitle">Import provider from Neatlist</div>
-      <div class="dm">Pull a vetted Neatlist pro into this Neatr workspace. Neatlist keeps the marketplace profile; Neatr becomes the system of record for scheduling, dispatch, and payroll.</div>
-    </div>
-    <div class="nl-stepper" aria-label="Steps">
-      <span class="nl-step on" id="nlst1"><span class="n">1</span>Find pro</span>
-      <span class="nl-step" id="nlst2"><span class="n">2</span>Review</span>
-      <span class="nl-step" id="nlst3"><span class="n">3</span>Add to Neatr</span>
-    </div>
-    <button class="x" type="button" id="nlclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-  </div>
-  <div class="nl-body">
-    <div class="nl-left">
-      <div class="nl-search">
-        <div class="fld" style="flex:1;min-width:0;max-width:none">
-          <label for="nlq" style="position:absolute;left:-9999px">Search Neatlist pros</label>
-          <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="nlq" type="search" placeholder="Search by name, email, phone, or skill" autocomplete="off">
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-          <span class="chip c-outline" id="nlcount">0 available</span>
-          <span class="chip c-outline">Source: Neatlist directory</span>
-          <span class="chip c-site" id="nlsynced">Synced just now</span>
-        </div>
-      </div>
-      <div class="nl-pane-h"><b>Neatlist pros</b><span id="nlsub">Verified, open-to-work cleaners you can add to Neatr</span></div>
-      <div class="nl-list" id="nllist" role="listbox" aria-label="Neatlist pros"></div>
-    </div>
-    <div class="nl-right">
-      <div class="nl-pane-h"><b>Provider preview</b><span id="nlpreviewsub">Select a pro to review their Neatlist profile</span></div>
-      <div class="nl-preview" id="nlpreview"></div>
-      <div class="nl-foot">
-        <div class="left" id="nlfootnote">Imports are idempotent by email. If the provider already exists in Neatr, the row is skipped (no role/tenant reassignment).</div>
-        <div class="right">
-          <button class="btn" type="button" id="nlcancel">Cancel</button>
-          <button class="btn pri" type="button" id="nlimport" disabled>Import to Neatr</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
 
 </body></html>
