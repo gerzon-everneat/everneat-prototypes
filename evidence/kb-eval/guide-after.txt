@@ -1,0 +1,24 @@
+connected — db="dev" (pinned to "dev") · server http://127.0.0.1:4105/api/v1
+seeded guide 6a9b3a2375843b72e0fd7335 + bookings 6a9b3a2475843b72e0fd7337 (scalar), 6a9b3a2475843b72e0fd7339 (crew-only)
+
+  PASS  GUIDE-01  the ASSIGNED cleaner still gets the guide, code included — the fix did not break the job screen
+  PASS  GUIDE-02  an unassigned cleaner gets 404 and no code — 404, not 403, so the booking's existence is not disclosed
+  PASS  GUIDE-03  the office is unaffected — it is not assigned to anything and must still see everything
+  PASS  GUIDE-04  the guide LIST is office-only — a cleaner can no longer enumerate every property
+  PASS  GUIDE-05  a guide is no longer readable by raw id as a provider
+  PASS  GUIDE-06  the office still lists guides — the admin Properties page is unaffected
+  PASS  GUIDE-07  the office still reads a guide by id
+  PASS  GUIDE-08  a cleaner rostered ONLY via providerIds[] still gets the guide — narrowing the route to the scalar would lock them out
+  PASS  GUIDE-09  by-address refuses providers — otherwise it is the easiest door to the same code
+  PASS  GUIDE-10  a customer who knows the address but owns nothing there gets no guide
+  PASS  GUIDE-11  the customer who OWNS the property still gets their own guide — GUIDE-10 is a real exclusion
+  PASS  GUIDE-12  an unassigned cleaner cannot toggle supplies on someone else's property
+  PASS  GUIDE-13  the assigned cleaner can still tick a supply, and the response no longer carries the access code
+  PASS  KB-ROUTE-01  ?kind=property returns no property article to a provider (status 200)
+  PASS  KB-ROUTE-02  the office still lists property articles — KB-ROUTE-01 is a real exclusion, not an empty corpus
+  PASS  GUIDE-14  the customer portal still reads its own booking's guide
+
+cleanup: removed 1 guide(s), 2 booking(s), 1 article(s)
+
+16/16 checks passed
+property guide access: all gates green
