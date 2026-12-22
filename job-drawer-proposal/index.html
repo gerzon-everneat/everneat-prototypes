@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Proposal: Neatr job drawer</title>
+<style>
+:root{
+  --fg:#171717;--fg-2:#3f3f46;--muted-fg:#71717a;--bg:#ffffff;--page:#fafafa;--muted:#f4f4f5;--border:#e4e4e7;--border-2:#d4d4d8;
+  --primary:#18181b;--primary-fg:#fafafa;--destructive:#dc2626;--destructive-fg:#ffffff;--danger-txt:#b42318;
+  --brand:#ccff00;--brand-sel-bd:#add60b;--pick:#e4e4e7;--pick-bd:#71717a;
+  --st-completed:#d5ddfb;--st-progress:#ebff99;--st-upcoming:#e7e7e7;
+  --soft-green:#d0f7ca;--soft-yellow:#fff9b6;--soft-orange:#ffddcc;--soft-blue:#d7e7fe;--soft-violet:#f4efff;
+  --c-green:#16880c;--c-orange:#fd7e14;--c-blue:#2563eb;--c-violet:#8b5cf6;--warn-txt:#b45309;--map-road:#ffffff;
+  --f:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --shadow-card:0 1px 2px rgba(0,0,0,.05);--shadow-pop:0 10px 30px rgba(0,0,0,.14);
+}
+@media (prefers-color-scheme:dark){:root{
+  --fg:#ffffff;--fg-2:#d9d9d9;--muted-fg:#a3a3a3;--bg:#171717;--page:#0a0a0a;--muted:#262626;--border:#313131;--border-2:#404040;
+  --primary:#fafafa;--primary-fg:#171717;--destructive:#f35656;--destructive-fg:#171717;--danger-txt:#f87171;
+  --pick:#313131;--pick-bd:#a3a3a3;--st-completed:#3a4a86;--st-upcoming:#404040;
+  --soft-green:#132619;--soft-yellow:#2b2512;--soft-orange:#2e1d10;--soft-blue:#15213a;--soft-violet:#241a2e;
+  --warn-txt:#fdba74;--map-road:#3a3a3a;--shadow-card:none;--shadow-pop:0 10px 30px rgba(0,0,0,.6);color-scheme:dark;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--fg);font-family:var(--f);font-size:14px;line-height:20px;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.nav{background:var(--bg);border-bottom:1px solid var(--border)}
+.nav-in{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:12px;height:64px;padding:0 24px}
+.brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600}
+.logo{width:28px;height:28px;border-radius:8px;background:var(--brand);color:#171717;display:grid;place-items:center;font-size:15px;font-weight:700}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 24px 48px}
+h1{margin:0;font-size:30px;line-height:36px;font-weight:600;letter-spacing:-.225px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.lead{margin:6px 0 20px;color:var(--muted-fg);max-width:70ch}
+.prop{display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:9999px;background:var(--soft-violet);border:1px solid var(--c-violet);color:var(--fg);font-size:13px;font-weight:600;letter-spacing:0}
+.banner{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border:1px solid var(--c-violet);background:var(--soft-violet);border-radius:8px;margin-bottom:20px}
+.banner b{display:block;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.tile{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:6px;padding:16px 18px;background:var(--bg);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-card)}
+.tile:hover{border-color:var(--border-2);background:var(--page)}
+.tile:focus-visible,.btn:focus-visible,.sg:focus-visible,.x:focus-visible,summary:focus-visible,.lk:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.tile .tw{font-size:13px;color:var(--muted-fg);font-weight:500}
+.tile .tt{font-size:16px;font-weight:600}
+.tile .ts{font-size:13px;color:var(--fg-2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip{display:inline-flex;align-items:center;height:22px;padding:2px 10px;border-radius:9999px;font-size:12px;font-weight:600;line-height:16px;white-space:nowrap;border:1px solid transparent}
+.c-no{background:var(--destructive);color:var(--destructive-fg)}
+.c-site{background:var(--st-progress);color:#171717;border-color:var(--brand-sel-bd)}
+.c-way{background:var(--soft-blue);color:var(--fg)}
+.c-warn{background:var(--soft-yellow);color:var(--fg)}
+.c-done{background:var(--st-completed);color:var(--fg)}
+.c-clear{background:var(--st-upcoming);color:var(--fg)}
+.c-open,.c-outline{background:transparent;color:var(--fg);border-color:var(--border)}
+.c-ok{background:var(--soft-green);color:var(--fg)}
+.c-orange{background:var(--soft-orange);color:var(--fg)}
+.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 14px;border-radius:50px;border:1px solid var(--border);background:var(--bg);color:var(--fg);font-size:14px;font-weight:500;white-space:nowrap;box-sizing:border-box}
+.btn:hover{background:var(--muted)}
+.btn.pri{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.btn.pri:hover{opacity:.9;background:var(--primary)}
+.btn.dgr{background:var(--destructive);border-color:var(--destructive);color:var(--destructive-fg)}
+.btn.lg{height:40px;padding:0 16px}
+.btn.s{height:28px;padding:0 10px;font-size:13px}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:8px;background:var(--muted)}
+.sg{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;font-size:13px;font-weight:500;color:var(--muted-fg);white-space:nowrap}
+.sg:hover{color:var(--fg)}
+.sg.on{background:var(--bg);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.sg i{font-style:normal;font-size:11px;font-weight:600;color:var(--muted-fg)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog.drw{position:fixed;inset:0 0 0 auto;margin:0;width:min(560px,100%);height:100%;max-width:none;max-height:none;padding:0;border:0;border-left:1px solid var(--border);background:var(--bg);color:var(--fg);box-shadow:var(--shadow-pop);overflow-y:auto;overscroll-behavior:contain}
+.dbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px 8px 24px;background:var(--bg);border-bottom:1px solid var(--border)}
+.x{all:unset;cursor:pointer;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--muted-fg);font-size:20px;line-height:1}
+.x:hover{background:var(--muted);color:var(--fg)}
+.dh{padding:16px 24px 12px;display:grid;gap:4px}
+.dt{font-size:20px;line-height:28px;font-weight:600;letter-spacing:-.01em;outline:0}
+.dm{font-size:14px;color:var(--muted-fg)}
+.pv{margin:0 24px 12px;padding:10px 12px;border:1px dashed var(--c-violet);border-radius:8px;background:var(--soft-violet);display:grid;gap:8px}
+.pv>span{font-size:12px;font-weight:600}
+.pv .tabs{background:transparent;padding:0;gap:4px}
+.pv .sg{border:1px solid var(--border-2);background:var(--bg)}
+.pv .sg.on{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding:0 24px}
+.why{margin:10px 24px 16px;font-size:13px;color:var(--fg-2);display:grid;gap:6px;justify-items:start}
+.dbody{padding:0 24px 96px;border-top:1px solid var(--border)}
+.need{margin:16px 0;padding:14px 16px;border:1px solid var(--c-orange);background:var(--soft-orange);border-radius:8px;display:grid;gap:8px}
+.need b{font-weight:600}
+.need div{display:flex;flex-wrap:wrap;gap:8px}
+.dsh{display:flex;align-items:center;gap:8px;margin:0 -24px;padding:0 24px;height:40px;background:var(--page);border-top:1px solid var(--border);border-bottom:1px solid var(--border);font-size:14px;font-weight:600;cursor:pointer;list-style:none;user-select:none}
+.dsh::-webkit-details-marker{display:none}
+.dsh::after{content:"";flex:0 0 auto;width:7px;height:7px;border:solid var(--muted-fg);border-width:0 2px 2px 0;transform:rotate(-45deg);margin-left:10px}
+details[open]>.dsh::after{transform:rotate(45deg);margin-top:-3px}
+.dsh .sm{margin-left:auto;font-size:13px;font-weight:400;color:var(--fg-2);max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsec:first-of-type>.dsh{border-top:0}
+.dsb{padding:16px 0 24px;display:grid;gap:12px}
+.facts{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:6px}
+.facts li{display:grid;grid-template-columns:128px minmax(0,1fr);gap:12px;padding:10px 16px;font-size:13px;line-height:19px;color:var(--fg-2);border-bottom:1px solid var(--border)}
+.facts li:last-child{border-bottom:0}
+.facts li>b{color:var(--muted-fg);font-weight:500}
+.facts.mny li{grid-template-columns:minmax(0,1fr) auto}
+.facts.mny li>span:last-child{text-align:right;font-weight:500;color:var(--fg)}
+.facts.mny li.tot{font-size:14px;font-weight:600;color:var(--fg);background:var(--page)}
+.facts.mny li.tot>b{color:var(--fg);font-weight:600}
+.facts small{display:block;color:var(--muted-fg);font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sub{margin:4px 0 -4px;font-size:13px;font-weight:600}
+.hint{font-size:13px;color:var(--muted-fg);margin:0}
+.lk{color:var(--fg);text-underline-offset:3px}
+.li{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:6px}
+.li>li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border);font-size:13px}
+.li>li:last-child{border-bottom:0}
+.li .g{flex:1 1 160px;min-width:0;display:grid}
+.li .g small{color:var(--muted-fg);font-size:12px}
+.hl{list-style:none;margin:0;padding:0}
+.hl li{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--border);font-size:14px}
+.hl li:first-child{border-top:0}
+.hl time{font-size:12px;color:var(--muted-fg);font-weight:500;padding-top:1px}
+.hl .hb{display:grid;gap:3px;min-width:0}
+.hl .ht{font-weight:600}
+.hl .hc{font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.hl .old{color:var(--muted-fg);text-decoration:line-through}
+.hl .new{font-weight:600}
+.hl .hn{font-size:13px;color:var(--fg-2);overflow-wrap:anywhere}
+.hl .hw{font-size:12px;color:var(--muted-fg)}
+.hl .hw b{color:var(--fg-2);font-weight:600}
+.hl li.warn .hn{color:var(--warn-txt);font-weight:500}
+.hl li.new-e{animation:flash 1.6s ease-out}
+@keyframes flash{from{background:var(--st-progress)}to{background:transparent}}
+@media (prefers-reduced-motion:reduce){.hl li.new-e{animation:none}}
+.map{border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.map svg{display:block;width:100%;height:auto;background:var(--muted)}
+.map figcaption{padding:8px 12px;font-size:12px;color:var(--muted-fg);border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:4px 14px}
+.map figcaption b{color:var(--fg);font-weight:600}
+.map .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+figure{margin:0}
+.tl{width:100%;border-collapse:collapse;font-size:13px}
+.tl th,.tl td{text-align:left;padding:6px 8px;border-top:1px solid var(--border);font-weight:400;vertical-align:top}
+.tl th{color:var(--muted-fg);font-weight:500;width:96px}
+.tl thead th{border-top:0;color:var(--fg);font-weight:600}
+.tw-x{overflow-x:auto;border:1px solid var(--border);border-radius:6px}
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.ph span{aspect-ratio:1;border-radius:6px;border:1px dashed var(--border-2);background:var(--muted);display:grid;place-items:center;font-size:11px;color:var(--muted-fg);text-align:center}
+.ph span.gone{opacity:.45;text-decoration:line-through}
+.opt{display:flex;align-items:flex-start;gap:10px;font-size:14px;font-weight:500;line-height:20px;cursor:pointer}
+.opt small{display:block;font-weight:400;font-size:13px;color:var(--muted-fg)}
+.check,.radio{appearance:none;-webkit-appearance:none;margin:2px 0 0;width:16px;height:16px;border:1px solid var(--fg);background:var(--bg);position:relative;flex:0 0 auto;cursor:pointer}
+.check{border-radius:2px}.radio{border-radius:50%}
+.check:checked{background:var(--primary);border-color:var(--primary)}
+.check:checked::after{content:"";position:absolute;left:4.5px;top:1px;width:4px;height:8px;border:solid var(--primary-fg);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.radio:checked::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--primary)}
+.check:focus-visible,.radio:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.field{display:grid;gap:6px;font-size:14px;font-weight:500}
+.input{width:100%;min-height:40px;font:inherit;font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 12px}
+textarea.input{min-height:72px;resize:vertical}
+.input:focus-visible{outline:none;border-color:var(--fg);box-shadow:0 0 0 3px color-mix(in srgb,var(--fg) 18%,transparent)}
+fieldset{border:1px solid var(--border);border-radius:8px;margin:0;padding:12px 14px;display:grid;gap:10px;min-width:0}
+legend{font-size:13px;font-weight:600;padding:0 6px}
+dialog.ask{border:0;padding:0;background:transparent;color:var(--fg);width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 24px)}
+.dialog{background:var(--bg);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow-pop);padding:24px;display:grid;gap:14px}
+.dialog h3{margin:0;font-size:18px;line-height:24px;font-weight:600}
+.dialog p{margin:0;font-size:14px;color:var(--fg-2)}
+.dialog-f{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:4px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:8px}
+.pick.off{background:var(--muted);color:var(--muted-fg)}
+.pick.off small{display:block;font-size:13px}
+.pick .opt.l{font-size:13px;font-weight:400;align-items:center}
+.msgs{display:grid;gap:8px}
+.msgs div{justify-self:end;max-width:85%;padding:8px 12px;border-radius:12px 12px 2px 12px;background:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.msgs small{display:block;font-size:12px;color:var(--muted-fg)}
+.rm{display:grid;gap:6px}
+.rm>b{font-size:13px}
+#toast{position:fixed;right:16px;bottom:16px;z-index:5;width:min(360px,calc(100% - 32px));padding:14px 16px;background:var(--bg);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow-pop);font-size:14px}
+#toast:empty{display:none}
+#toast b{display:block;font-weight:600}
+#toast span{color:var(--fg-2)}
+@media(max-width:520px){
+  .wrap,.nav-in{padding-left:16px;padding-right:16px}
+  h1{font-size:24px;line-height:30px}
+  .dh,.acts{padding-left:16px;padding-right:16px}.pv,.why{margin-left:16px;margin-right:16px}
+  .dbody{padding-left:16px;padding-right:16px}.dsh{margin:0 -16px;padding:0 16px}.dbar{padding-left:16px}
+  .facts li{grid-template-columns:100px minmax(0,1fr);padding:10px 12px}
+  .hl li{grid-template-columns:1fr;gap:2px}
+  .g2{grid-template-columns:1fr}
+  .dialog{padding:18px}
+}
+</style>
+</head>
+<body>
+<div class="nav"><div class="nav-in"><span class="brand"><span class="logo">N</span>Neatr</span><span class="prop">Proposal</span></div></div>
+<main class="wrap">
+  <h1>Job drawer <span class="prop">Proposal</span></h1>
+  <p class="lead">One place to see what happened on a job, what it cost, and to change it. Open a job, then switch its state at the top of the drawer to see what is offered in each one.</p>
+  <div class="banner"><div><b>This is a proposal, not the product.</b>Sample data only: the people, addresses and phone numbers are invented. Nothing here is sent, charged or saved.</div></div>
+  <div class="tiles" id="tiles"></div>
+</main>
+<dialog class="drw" id="drw" aria-labelledby="dt"></dialog>
+<script>
+const ME="Dana Whitlock",TODAY="2027-03-11";
+const PEOPLE=[{n:"Maya Okafor",pay:24,away:8},{n:"Leo Tran",pay:21,away:12},{n:"Priya Shah",pay:23,away:15},{n:"Jonas Weber",pay:21,away:22},{n:"Sam Rivera",off:"Day off"},{n:"Noor Haddad",off:"On leave until Mar 22"}];
+const WINS=["8:00 to 9:00 AM","9:00 to 10:00 AM","9:30 to 10:30 AM","11:00 AM to 12:00 PM","1:00 to 2:00 PM","3:00 to 4:00 PM"];
+const SVCS=["Standard service","Deep service","Move-out service"];
+const CARDS=["Visa ending 4242","Mastercard ending 5544","Collected on site, cash or check"];
+const FREQ=["Every week","Every 2 weeks","Every 4 weeks"];
+const HOWS=["Lockbox","Door code","Someone is home","Front desk"];
+const ST={draft:["Draft","c-clear"],quote:["Quote","c-way"],unassigned:["Unassigned","c-no"],upcoming:["Upcoming","c-open"],onway:["On the way","c-way"],onsite:["On site","c-site"],done:["Done","c-done"],missed:["Missed","c-no"],cancelled:["Cancelled","c-clear"]};
+const ROOMS=[["Kitchen",["Wipe counters","Clean the sink","Mop the floor"]],["Bathroom",["Clean the mirror","Scrub the shower"]],["Living room",["Dust surfaces","Vacuum"]]];
+const BASE={
+  a:{id:"a",svc:"Standard service",cust:"Renata Vasko",phone:"(555) 010-0142",email:"renata@example.com",addr:"214 Alder Lane",unit:"Unit 3B",city:"Fairhaven",hours:3,rate:60,extras:[{n:"Inside the oven",a:35}],plan:{freq:"Every 2 weeks",paused:false,ended:false},how:"Lockbox",code:"Lockbox on the side gate, code 0000",pets:"A dog, friendly",init:"upcoming"},
+  b:{id:"b",svc:"Deep service",cust:"Theo Marchetti",phone:"(555) 010-0177",email:"theo@example.com",addr:"9 Quarry Court",unit:"",city:"Fairhaven",hours:4,rate:60,extras:[],plan:null,how:"Someone is home",code:"Ring the bell twice",pets:"No pets",init:"onsite"},
+  c:{id:"c",svc:"Move-out service",cust:"Imani Brooks",phone:"(555) 010-0119",email:"imani@example.com",addr:"77 Tamarind Way",unit:"Apt 12",city:"Eastbrook",hours:5,rate:60,extras:[{n:"Inside the fridge",a:30}],plan:null,how:"Front desk",code:"Ask the front desk for the key",pets:"No pets",init:"unassigned"},
+  d:{id:"d",svc:"Standard service",cust:"Oskar Lindell",phone:"(555) 010-0163",email:"oskar@example.com",addr:"501 Lantern Row",unit:"",city:"Eastbrook",hours:2.5,rate:60,extras:[],plan:{freq:"Every week",paused:false,ended:false},how:"Door code",code:"Side door, code 0000",pets:"A cat",init:"done"}
+};
+const JOBS=[];let cur=null,filt="all",focusKey=null,fresh=0,nid=0;
+const open={hist:true,money:true};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const usd=n=>(n<-.004?"−":"")+"$"+Math.abs(n).toFixed(2);
+const sum=a=>a.reduce((s,x)=>s+x.a,0);
+const fmtD=iso=>new Date(iso+"T12:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+const tm=d=>d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+const stamp=d=>d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})+" · "+tm(d);
+const at=(d,h,m)=>new Date(2027,2,8+d,h,m);
+const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
+const dur=m=>{const h=Math.floor(m/60),x=m%60;return h?h+" h "+String(x).padStart(2,"0")+" min":x+" min"};
+const names=a=>a.join(", ");
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+const plus=(day,n)=>{const d=new Date(day+"T12:00");d.setDate(d.getDate()+n);return iso(d)};
+const startOf=(day,win)=>{const [,h,m]=win.match(/^(\d+):(\d+)/),d=new Date(day+"T00:00");d.setHours(h%12+(/[AP]M/.exec(win)[0]==="PM"?12:0),+m);return d};
+const early=j=>["draft","quote"].includes(j.state);
+const crewTxt=j=>j.crew.length?j.crew.map(n=>n+(n===j.lead&&j.crew.length>1?" (lead)":"")).join(", "):"Nobody";
+const when=j=>fmtD(j.date)+", "+j.win;
+const rep=j=>j.plan&&!j.plan.ended&&!early(j);
+const hrs=h=>h+" h";
+const inside24=j=>startOf(j.date,j.win)-j.clock<864e5;
+function feeWhy(j){const s=startOf(j.date,j.win),now="It is now "+stamp(j.clock)+".";
+  return s<=j.clock?`The visit was due to start ${stamp(s)}. ${now}`:`The visit starts ${stamp(s)}, ${inside24(j)?"less":"more"} than 24 hours away. ${now}`}
+const feeFor=(j,did)=>did+(startOf(j.date,j.win)<=j.clock?" after the visit was due to start":" less than 24 hours before the visit");
+function payMin(j,n){const t=j.tl[n]||{};
+  if(t.office!=null)return t.office;
+  if(t.in)return Math.max(0,Math.round(((t.out||j.clock)-t.in)/60000)-(t.travel||0)-(t.lunch||0));
+  return t.arr&&j.missed&&["hours","noshow"].includes(j.missed.st)?j.missed.min:0}
+const waited=j=>j.crew.filter(n=>{const t=j.tl[n]||{};return t.arr&&t.office==null});
+const payOf=(n,min)=>r2(PEOPLE.find(x=>x.n===n).pay*min/60);
+function calc(j){const base=r2(j.rate*j.hours),xt=r2(j.extraMin/60*j.rate),disc=r2(base*j.disc),sub=r2(base+sum(j.extras)+sum(j.adjust)+xt-disc),tax=r2(sub*.08),total=r2(sub+tax),
+  paid=r2(sum(j.pays)),refunded=r2(sum(j.refunds)),credit=j.refunds.reduce((s,x)=>s+x.credit,0),fees=r2(sum(j.fees.filter(f=>f.st==="Charged"))),tip=r2(sum(j.tips)),left=r2(paid-refunded);
+  return {base,xt,disc,sub,tax,total,paid,refunded,fees,tip,left,bal:Math.max(0,r2(total-paid+credit)),over:paid?Math.max(0,r2(left-total)):0,net:r2(left+tip+fees)}}
+function payStatus(j,m=calc(j)){const s=j.state;
+  return s==="draft"?["c-clear","Draft, nothing to charge"]:s==="quote"?["c-clear","Quote, not accepted yet"]:
+   !m.paid?["c-clear",s==="cancelled"?"Not charged, job cancelled":s==="missed"?"Not charged, visit missed":"Charged after the visit"]:
+   m.bal?["c-warn","Balance due "+usd(m.bal)]:m.over?["c-orange","Refund due "+usd(m.over)]:!m.left?["c-orange","Refunded"]:["c-ok","Paid"]}
+const back=c=>c===CARDS[2]?"cash or check, the way it was collected":c;
+function charge(j,a,o){j.pays.push({a,card:j.card,ref:0});add(j,j.card===CARDS[2]?"Payment recorded":"Card charged",["money"],Object.assign({note:j.card+" · "+usd(a)+" · Paid."},o))}
+function add(j,title,c,o={}){if(!o.same)j.clock=new Date(j.clock.getTime()+60000);j.hist.unshift(Object.assign({t:j.clock,title,c,who:ME,role:"Office"},o));fresh++}
+const sys=(j,title,c,note)=>add(j,title,c,{who:"System",role:"Automatic",note,same:true});
+function priced(j,fn,o){const a=calc(j).total;fn();const b=calc(j).total;if(Math.abs(a-b)>.004)add(j,"Price changed",["money","edits"],Object.assign({from:usd(a),to:usd(b)},o))}
+function setState(j,s,title,c){if(j.state===s)return;add(j,title||"Status changed",c||["edits"],{from:ST[j.state][0],to:ST[s][0],same:true});j.state=s}
+function clockOut(j,who){who.forEach(n=>{const t=j.tl[n];if(!t||!t.in||t.out)return;t.out=j.clock;t.outOff=true;add(j,"Clocked out",["crew"],{note:n+": total "+dur(payMin(j,n))+". Clock-out entered by the office.",same:true})})}
+function dropAsk(j,why){if(j.xreq&&j.xreq.st==="pending"){add(j,"Extra time request closed",["crew","edits"],{note:j.xreq.min+" min asked by "+j.xreq.by+". "+why,same:true});j.xreq=null}}
+function leaveVisit(j,who,day){clockOut(j,who);
+  who.forEach(n=>{const min=payMin(j,n);if(min)j.earlier.push({n,min,day});delete j.tl[n]});
+  j.pins=j.pins.filter(p=>!who.includes(p.who));
+  if(j.xreq&&who.includes(j.xreq.by))dropAsk(j,"No longer on this visit.")}
+function clearVisit(j,day){const ticks=j.check.some(r=>r.t.some(t=>t.d)),had=Object.keys(j.tl).length||ticks||j.missed,open=j.missed&&j.missed.st==="pending";
+  leaveVisit(j,j.crew.slice(),day);dropAsk(j,"The visit was moved.");
+  j.tl={};j.pins=[];j.xreq=null;j.missed=null;j.check.forEach(r=>r.t.forEach(t=>t.d=false));
+  priced(j,()=>{j.extraMin=0},{same:true,note:"Extra time belonged to the earlier visit."});
+  if(had)add(j,"Earlier visit closed",["crew"],{note:"Arrival, clock times and checklist start again for the new visit."+(open?" The missed-visit review was closed without an answer or crew pay.":"")+(j.earlier.length?" Crew pay for time already worked is kept.":""),same:true})}
+const STEP={"Every week":7,"Every 2 weeks":14,"Every 4 weeks":28};
+const nextDate=j=>plus(j.plan.anchor,STEP[j.plan.freq]);
+const holOn=j=>rep(j)&&!j.plan.paused&&j.holiday&&j.holiday.date===nextDate(j);
+function nextTxt(j){if(j.plan.paused)return "Paused";const d=nextDate(j),w=fmtD(d)+", "+j.plan.win;if(!holOn(j))return w;const h=j.holiday;
+  return ({pending:w+`<small>${h.n}, needs an answer</small>`,keep:w+`<small>${h.n}, visit kept</small>`,skip:fmtD(plus(d,STEP[j.plan.freq]))+", "+j.plan.win+`<small>${fmtD(d)} skipped for ${h.n}</small>`,move:h.to+`<small>Moved from ${fmtD(d)}, ${h.n}</small>`})[h.st]}
+
+function seed(j,st){
+  const b=JSON.parse(JSON.stringify(BASE[j.id])),E=["draft","quote"].includes(st),C=b.cust,M="Maya Okafor",L="Leo Tran",H=[];
+  Object.assign(j,b,{state:st,date:TODAY,win:"9:30 to 10:30 AM",crew:[],lead:"",confirmed:!E&&st!=="unassigned",adjust:[],disc:b.plan?.1:0,extraMin:0,xreq:null,missed:null,fees:[],pays:[],tips:[],refunds:[],earlier:[],card:E?CARDS[2]:CARDS[0],tl:{},pins:[],
+    holiday:b.plan?{n:"Founders Day",date:"2027-03-25",st:"pending"}:null,clock:at(3,8,40),
+    check:ROOMS.map(r=>({r:r[0],t:r[1].map(n=>({n,d:false}))})),photos:{Customer:E?0:2,Before:0,After:0,Checklist:0},issue:null,
+    notes:[E?{x:"Asked us to use the side entrance.",by:ME,role:"Office",t:stamp(at(2,16,6))}:{x:"Please use the side entrance.",by:C,role:"Customer",t:stamp(at(0,9,12))}],thread:[]});
+  const h=(d,hh,mm,title,who,role,c,o)=>H.push(Object.assign({t:at(d,hh,mm),title,who,role,c},o));
+  const s=(d,hh,mm,title,c,note)=>h(d,hh,mm,title,"System","Automatic",c,{note});
+  if(E){
+    h(2,16,5,"Draft started",ME,"Office",["edits"],{from:"New",to:"Draft",note:"Customer called the office."});
+    h(2,16,6,"Note added",ME,"Office",["edits"],{note:j.notes[0].x});
+    if(st==="quote"){h(2,16,20,"Quote created",ME,"Office",["edits","money"],{from:"Draft",to:"Quote",note:"Quoted "+usd(calc(j).total)+"."});
+      s(2,16,21,"Quote sent",["msg"],"Email to the customer · Delivered");h(2,18,10,"Quote opened",C,"Customer",["msg"])}
+  }else{
+    h(0,9,12,"Booked online",C,"Customer",["edits"],{from:"New",to:"Pending"});
+    s(0,9,12,"Open slot check passed",["crew"],"Free when the customer booked: Maya Okafor, Leo Tran, Priya Shah. Inside working hours, inside the service area, travel time fits.");
+    h(0,9,12,"Card saved",C,"Customer",["money"],{note:"Visa ending 4242. Charged after the visit."});
+    s(0,9,13,"Booking request email sent",["msg"],"Email to the customer · Delivered");
+    if(st==="unassigned")s(0,9,30,"No crew matched yet",["crew"],"Needs an office decision.");
+    else{
+      j.crew=[M,L];j.lead=M;
+      h(0,9,40,"Booking confirmed",ME,"Office",["edits"],{from:"Pending",to:"Confirmed"});
+      s(0,9,40,"Booking confirmation sent",["msg"],"Email to the customer · Delivered");
+      h(0,9,41,"Crew assigned",ME,"Office",["crew","edits"],{from:"Nobody",to:crewTxt(j)});
+      h(0,10,2,"Job accepted",M,"Crew",["crew"]);h(0,10,20,"Job accepted",L,"Crew",["crew"]);
+      h(1,14,15,"Arrival window changed",ME,"Office",["edits"],{from:"9:00 to 10:00 AM",to:"9:30 to 10:30 AM",note:j.plan?"This visit only":""});
+      s(2,18,0,"Day-before text sent",["msg"],"Text to the customer with the crew's first names · Delivered")}
+  }
+  if(st==="cancelled"){
+    h(2,19,10,"Job cancelled",ME,"Office, on behalf of the customer",["edits"],{from:"Upcoming",to:"Cancelled",note:"Reason: Customer is travelling."+(j.plan?" This visit only.":"")});
+    h(2,19,10,"Cancellation fee added",ME,"Office",["money"],{to:"$50.00 owed",note:"Cancelled less than 24 hours before the visit."});
+    s(2,19,11,"Cancellation email sent",["msg"],"Email to the customer · Delivered");
+    j.fees.push({n:"Cancellation fee",a:50,st:"Owed",why:"Cancelled less than 24 hours before the visit"})}
+  if(st==="missed"){
+    j.tl[M]={arr:at(3,9,29),ft:35};j.missed={st:"pending",min:25,by:M};j.clock=at(3,10,45);
+    h(3,9,29,"Arrived",M,"Crew",["crew"],{note:"35 ft from the address, accuracy within 15 ft."});
+    h(3,9,54,"Note left",M,"Crew",["crew"],{note:"Nobody answered the door or the phone. Waited 25 minutes."});
+    h(3,10,30,"Marked missed","System","Automatic",["crew"],{from:"Upcoming",to:"Missed",note:"No clock-in by the end of the arrival window."});
+    s(3,10,31,"Missed-visit text sent",["msg"],"Text to the customer and the crew · Delivered");
+    j.pins=[{who:M,k:"Arrived",ft:35,x:280,y:122,c:"--c-green"}]}
+  if(["onway","onsite","done"].includes(st)){
+    j.tl[M]={way:at(3,9,4)};j.tl[L]={way:at(3,9,6)};j.clock=at(3,9,15);
+    h(3,9,4,"On the way",M,"Crew",["crew"],{from:"Upcoming",to:"On the way",note:"Arrival estimate 9:31 AM."});
+    s(3,9,5,"On-the-way text sent",["msg"],"Text to the customer · Delivered");
+    h(3,9,6,"On the way",L,"Crew",["crew"],{note:"Arrival estimate 9:34 AM."})}
+  if(["onsite","done"].includes(st)){
+    Object.assign(j.tl[M],{arr:at(3,9,29),ft:40,in:at(3,9,31)});j.tl[L].in=at(3,9,34);j.clock=at(3,10,50);
+    h(3,9,29,"Arrived",M,"Crew",["crew"],{note:"40 ft from the address, accuracy within 15 ft."});
+    h(3,9,31,"Clocked in",M,"Crew",["crew"],{from:"On the way",to:"On site"});
+    h(3,9,34,"Clocked in",L,"Crew",["crew"],{note:"No location data. Work started without an arrival check.",warn:1});
+    h(3,10,15,"Rooms finished",M,"Crew",["crew"],{from:"0 of 3",to:"1 of 3"});
+    h(3,10,20,"Photos uploaded",L,"Crew",["crew"],{note:"4 before photos."});
+    h(3,10,40,"Extra time requested",M,"Crew",["crew"],{note:"30 more minutes: the oven needs a second pass."});
+    j.pins=[{who:M,k:"Clock in",ft:40,x:282,y:122,c:"--c-green"}];j.check[0].t.forEach(t=>t.d=true);j.photos.Before=4;
+    j.xreq={st:"pending",min:30,by:M,note:"The oven needs a second pass."}}
+  if(st==="done"){
+    Object.assign(j.tl[M],{travel:12,out:at(3,13,5)});Object.assign(j.tl[L],{lunch:30,out:at(3,13,5)});j.clock=at(3,15,30);
+    j.extraMin=30;j.xreq.st="approved";const T=calc(j);
+    h(3,10,44,"Extra time approved",ME,"Office",["edits","money"],{from:"0 min",to:"30 min",note:"Adds "+usd(T.xt)+" before tax."});
+    h(3,11,10,"Travel started",M,"Crew",["crew"],{note:"Supply run."});h(3,11,22,"Travel ended",M,"Crew",["crew"],{note:"12 min."});
+    h(3,12,0,"Lunch started",L,"Crew",["crew"]);h(3,12,30,"Lunch ended",L,"Crew",["crew"],{note:"30 min."});
+    h(3,12,50,"Problem reported",M,"Crew",["crew"],{note:"Scratch on the hallway floor, there before the visit started. 1 photo."});
+    h(3,13,0,"Rooms finished",M,"Crew",["crew"],{from:"1 of 3",to:"3 of 3"});
+    h(3,13,2,"Photos uploaded",L,"Crew",["crew"],{note:"5 after photos."});
+    h(3,13,5,"Clocked out",M,"Crew",["crew"],{from:"On site",to:"Done",note:"Total "+dur(payMin(j,M))+", after 12 min of travel. 110 ft from the address."});
+    h(3,13,5,"Clocked out",L,"Crew",["crew"],{note:"Total "+dur(payMin(j,L))+", after 30 min of lunch. No overtime."});
+    h(3,13,6,"Card declined","System","Automatic",["money"],{note:"Visa ending 4242 · "+usd(T.total)+" · Insufficient funds.",warn:1});
+    h(3,13,40,"Card charged","System","Automatic",["money"],{note:"Visa ending 4242 · "+usd(T.total)+" · Paid."});
+    s(3,13,41,"Receipt sent",["msg"],"Email to the customer · Delivered");
+    h(3,15,0,"Tip added",C,"Customer",["money"],{from:"$0.00",to:"$20.00",note:"Visa ending 4242."});
+    j.pins.push({who:M,k:"Clock out",ft:110,x:310,y:92,c:"--c-blue"});
+    j.check.forEach(r=>r.t.forEach(t=>t.d=true));j.photos.After=5;j.photos.Checklist=1;
+    j.issue={x:"Scratch on the hallway floor, there before the visit started.",by:M,st:"Open",photo:true};
+    j.pays=[{a:T.total,card:CARDS[0],ref:0}];j.tips=[{a:20,card:CARDS[0]}]}
+  if(j.plan)Object.assign(j.plan,{crew:crewTxt(j),win:j.win,rate:j.rate,anchor:j.date});
+  j.hist=H.reverse().sort((x,y)=>y.t-x.t);
+}
+Object.values(BASE).forEach(b=>{const j={id:b.id};seed(j,b.init);JOBS.push(j)});
+
+function acts(j){const s=j.state,day=j.date===TODAY,a=[];
+  const R=["resched","Reschedule"],E=["edit","Edit"],X=["cancel","Cancel job"],D=["dup","Duplicate"],S=["start","Start job"],F=["done","Mark as done"],K=["confirm","Confirm"],N=["continue","Continue draft"];
+  if(s==="draft")a.push(N,["crew",j.crew.length?"Change crew":"Assign crew"],E,X);
+  if(s==="quote")a.push(K,N,E);
+  if(s==="unassigned"||s==="upcoming"){if(!j.confirmed)a.push(K);else if(s==="upcoming"&&day)a.push(S,F);
+    a.push(["crew",s==="upcoming"?"Reassign":"Assign crew"],R,E,X);if(j.confirmed)a.push(D)}
+  if(s==="onway")a.push(S,F,["crew","Change crew"],R,E,D);
+  if(s==="onsite")a.push(F,["crew","Change crew"],R,E,X,D);
+  if(s==="done")a.push(D,E);
+  if(s==="missed")a.push(R,E,D);
+  if(s==="cancelled")a.push(D,E);
+  if(j.plan?!j.plan.ended:!["cancelled","missed"].includes(s))a.push(["plan",j.plan?"Repeating plan":"Make it repeat"]);
+  return a}
+function why(j){const s=j.state;
+  return s==="draft"?"A draft is not booked yet. Continue it to send a quote or place the booking.":
+   s==="quote"?"Confirm once the customer accepts the quote. Continue draft changes what is quoted.":
+   s==="onway"?"Cancel is not offered while the crew is on the way.":
+   s==="done"?`A done job is not rescheduled or cancelled. <span class="prop">Proposal, still to be decided</span> Reassign is left out on a done job. Should it be offered?`:
+   s==="missed"?"A missed job can be rescheduled, edited or duplicated.":
+   s==="cancelled"?"A cancelled job can be edited or duplicated.":
+   !j.confirmed?(s==="upcoming"?"Start job, Mark as done and Duplicate are offered":"Duplicate is offered")+" once the booking is confirmed.":
+   s==="upcoming"&&j.date!==TODAY?"Start job and Mark as done are offered from the job day.":""}
+const chipsHtml=(j,id)=>`<span class="chip ${ST[j.state][1]}"${id?` id="${id}"`:""}>${ST[j.state][0]}</span>${["unassigned","upcoming"].includes(j.state)&&!j.confirmed?`<span class="chip c-warn">Not confirmed</span>`:""}`;
+
+const row=(k,v)=>`<li><b>${k}</b><span>${v}</span></li>`;
+const sec=(k,t,sm,b)=>`<details class="dsec" data-s="${k}"${open[k]?" open":""}><summary class="dsh"><span>${t}</span><span class="sm">${sm}</span></summary><div class="dsb">${b}</div></details>`;
+const btn=(a,l,i,cls)=>`<button type="button" class="btn ${cls||""}" data-a="${a}" data-i="${i==null?"":i}">${l}</button>`;
+
+function mapHtml(j){if(!j.pins.length)return "";
+  return `<figure class="map"><svg viewBox="0 0 520 200" role="img" aria-label="Drawing of the address and where the crew clocked in and out">
+   <g stroke="var(--map-road)" stroke-linecap="round" fill="none"><path d="M-10 150 L530 110" stroke-width="18"/><path d="M150 -10 L190 210" stroke-width="14"/><path d="M390 -10 L360 210" stroke-width="14"/><path d="M-10 40 L530 20" stroke-width="10"/></g>
+   <circle cx="270" cy="112" r="62" fill="none" stroke="var(--muted-fg)" stroke-dasharray="4 5"/>
+   <g><circle cx="270" cy="112" r="11" fill="var(--primary)"/><path d="M264 113 l6 -6 6 6 v5 h-12z" fill="var(--primary-fg)"/></g>
+   ${j.pins.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="7" fill="var(${p.c})" stroke="var(--bg)" stroke-width="2"/>`).join("")}
+  </svg><figcaption><span><span class="dot" style="background:var(--primary)"></span><b>Address</b></span>${j.pins.map(p=>`<span><span class="dot" style="background:var(${p.c})"></span><b>${p.k}</b> ${esc(p.who)}, ${p.ft} ft away</span>`).join("")}<span>Dashed ring: 150 ft from the address.</span><span>Drawn for this proposal. Not a live map.</span></figcaption></figure>`}
+
+function histHtml(j){const F=[["all","All"],["crew","Crew"],["edits","Edits"],["money","Money"],["msg","Messages"]],n=k=>k==="all"?j.hist.length:j.hist.filter(e=>e.c.includes(k)).length;
+  const L=j.hist.filter(e=>filt==="all"||e.c.includes(filt));
+  return `<div class="tabs" role="group" aria-label="Filter history">${F.map(f=>`<button type="button" class="sg${filt===f[0]?" on":""}" aria-pressed="${filt===f[0]}" data-a="filt" data-i="${f[0]}">${f[1]} <i>${n(f[0])}</i></button>`).join("")}</div>
+  ${filt==="all"||filt==="crew"?mapHtml(j):""}
+  ${L.length?`<ol class="hl">${L.map((e,i)=>`<li class="${e.warn?"warn":""}${filt==="all"&&i<fresh?" new-e":""}"><time>${stamp(e.t)}</time><div class="hb"><span class="ht">${esc(e.title)}</span>${e.to?`<span class="hc">${e.from?`<span class="old">${esc(e.from)}</span><span aria-hidden="true">→</span><span class="sr">changed to</span>`:""}<span class="new">${esc(e.to)}</span></span>`:""}${e.note?`<span class="hn">${esc(e.note)}</span>`:""}<span class="hw"><b>${esc(e.who)}</b> · ${esc(e.role)}</span></div></li>`).join("")}</ol>`:`<p class="hint">Nothing of this kind on this job yet.</p>`}`}
+
+function moneyHtml(j){const m=calc(j),cx=j.state==="cancelled",status=payStatus(j,m);
+  const L=(k,v,c)=>`<li${c?` class="${c}"`:""}><b>${k}</b><span>${v}</span></li>`,line=(n,min,tail)=>L(esc(n)+", "+(min?usd(PEOPLE.find(x=>x.n===n).pay)+" × "+dur(min):early(j)||["unassigned","upcoming","onway"].includes(j.state)?"no time yet":"no time recorded")+(tail||""),usd(payOf(n,min)));
+  const pay=j.earlier.map(e=>[e.n,e.min,"<small>Earlier time on this job, "+fmtD(e.day)+"</small>"]).concat(j.crew.map(n=>[n,payMin(j,n),(j.tl[n]||{}).office!=null?"<small>Hours entered by the office</small>":""]));
+  return `<div class="row"><span class="chip ${status[0]}" id="paychip">${status[1]}</span>${m.refunded&&m.left?`<span class="chip c-orange">Refunded ${usd(m.refunded)}</span>`:""}</div>
+  <ul class="facts mny">${L("Hourly rate, "+usd(j.rate)+" × "+hrs(j.hours),usd(m.base))}${j.extras.map(x=>L("Extra: "+esc(x.n),usd(x.a))).join("")}${j.adjust.map(x=>L("Added: "+esc(x.n),usd(x.a))).join("")}${j.extraMin?L("Extra time, "+j.extraMin+" min",usd(m.xt)):""}${m.disc?L("Repeating plan discount, 10%",usd(-m.disc)):""}${L("Tax, 8%",usd(m.tax))}${L("Total",usd(m.total),"tot")}${L("Paid",usd(m.paid))}${L("Tip",usd(m.tip))}${m.fees?L("Fees charged",usd(m.fees)):""}${L("Refunded",usd(-m.refunded))}${L("Net collected",usd(m.net),"tot")}</ul>
+  <div class="row">${j.state==="done"&&m.bal?btn("chargebal","Charge "+usd(m.bal)+" balance","","pri"):""}${m.left?btn("refund",m.over?"Refund "+usd(m.over)+" due":"Refund","",m.over?"pri":""):""}${cx?"":btn("addprice","Add to price")+btn("rate","Change hourly rate")}${j.state==="done"?btn("tip","Add a tip"):""}${early(j)?"":btn("addfee","Add fee")}${btn("card","Change card")}</div>
+  <p class="sub">Payment method</p><ul class="facts">${row("Pays with",esc(j.card))}</ul>
+  <p class="sub">Fees</p>${j.fees.length?`<ul class="li">${j.fees.map((f,i)=>`<li><span class="g"><b>${esc(f.n)}, ${usd(f.a)}</b>${f.why?`<small>${esc(f.why)}</small>`:""}${f.card?`<small>${f.st} · ${esc(f.card)}</small>`:""}</span><span class="chip ${f.st==="Owed"?"c-warn":f.st==="Charged"?"c-ok":"c-clear"}">${f.st}</span>${f.st==="Owed"?btn("feecharge","Charge fee",i,"s")+btn("feevoid","Void fee",i,"s"):f.st==="Charged"?btn("feerefund","Refund fee",i,"s"):""}</li>`).join("")}</ul>`:`<p class="hint">No fees on this job.</p>`}
+  ${j.refunds.length?`<p class="sub">Refunds</p><ul class="li">${j.refunds.map(r=>`<li><span class="g"><b>${usd(r.a)}</b><small>To ${esc(r.to)}</small><small>${esc(r.why)} · ${esc(r.by)} · ${r.t}</small></span><span class="chip c-ok">Refunded</span></li>`).join("")}</ul>`:""}
+  <p class="sub">Crew pay for this job</p>${pay.length?`<ul class="facts mny" id="crewpay">${pay.map(p=>line(...p)).join("")}${L("Crew pay"+(j.state==="onsite"?" so far":""),usd(pay.reduce((s,p)=>s+payOf(p[0],p[1]),0)),"tot")}</ul>`:`<p class="hint">Nobody is assigned yet.</p>`}`}
+
+function crewHtml(j){if(!j.crew.length)return `<p class="hint">Nobody is assigned.</p>`;
+  const off="None yet",clk=(d,o)=>d?tm(d)+(o?", office":""):off,over=["done","missed","cancelled"].includes(j.state),brk=(t,k)=>t[k]?dur(t[k]):t.out?"None":off;
+  const K=[["On the way",t=>clk(t.way)],["Arrived",t=>t.arr?tm(t.arr)+" · "+t.ft+" ft away":t.in?"No location data":over?"Not recorded":off],["Clock in",t=>clk(t.in,t.inOff)],["Travel",t=>brk(t,"travel")],["Lunch",t=>brk(t,"lunch")],["Clock out",t=>clk(t.out,t.outOff)],
+    ["Total",(t,n)=>t.office!=null?dur(t.office)+", entered by office":t.in?dur(payMin(j,n))+(t.out?"":" so far"):payMin(j,n)?dur(payMin(j,n))+", waiting":over?"No time recorded":off]];
+  return `<ul class="li">${j.crew.map((n,i)=>`<li><span class="g"><b>${esc(n)}</b><small>${usd(PEOPLE.find(x=>x.n===n).pay)} an hour</small></span>${n===j.lead?`<span class="chip c-way">Lead</span>`:""}${over?btn("hours",(j.tl[n]||{}).in||(j.tl[n]||{}).office!=null?"Correct hours":"Enter hours",i,"s"):""}</li>`).join("")}</ul>
+  <p class="sub">Time log</p><div class="tw-x"><table class="tl"><thead><tr><th></th>${j.crew.map(n=>`<th scope="col">${esc(n.split(" ")[0])}</th>`).join("")}</tr></thead><tbody>${K.map(k=>`<tr><th scope="row">${k[0]}</th>${j.crew.map(n=>`<td>${k[1](j.tl[n]||{},n)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
+
+function body(j){const done=j.check.filter(r=>r.t.every(t=>t.d)).length,ph=Object.values(j.photos).reduce((a,b)=>a+b,0);
+  let need="";
+  if(j.xreq&&j.xreq.st==="pending")need+=`<div class="need"><b>${esc(j.xreq.by)} asks for ${j.xreq.min} more minutes</b><span>${esc(j.xreq.note)} Adds ${usd(j.xreq.min/60*j.rate)} before tax.</span><div>${btn("xok","Approve "+j.xreq.min+" minutes","","pri")}${btn("xno","Decline")}</div></div>`;
+  if(j.missed&&j.missed.st==="pending"){const A=waited(j),N=j.crew.filter(n=>!A.includes(n)&&(j.tl[n]||{}).office==null),O=j.crew.filter(n=>(j.tl[n]||{}).office!=null);
+    need+=`<div class="need"><b>Missed visit needs a review</b><span>${A.length?`${esc(names(A))} arrived at ${tm(j.tl[A[0]].arr)} and waited ${j.missed.min} minutes. Nobody answered.`:""}${O.length?` Hours for ${esc(names(O))} were entered by the office.`:""}${N.length?` No recorded arrival for ${esc(names(N))}, so there is no pay to approve. Enter hours with a reason under Crew if they were there.`:""}</span><div>${A.length?btn("mhours",`Approve ${j.missed.min} min for ${esc(names(A))}`,"","pri"):""}${btn("mnoshow","Approve as customer no-show")}${btn("mreject","Reject")}</div></div>`}
+  if(holOn(j)&&j.holiday.st==="pending")need+=`<div class="need"><b>The next visit falls on ${j.holiday.n}</b><span>${fmtD(nextDate(j))}, ${j.plan.win}. Should it go ahead?</span><div>${btn("holkeep","Keep the visit")}${btn("holskip","Skip it")}${btn("holmove","Reschedule it")}</div></div>`;
+  return need+
+  sec("hist","History",`<span id="hcount">${j.hist.length}</span> entries`,histHtml(j))+
+  sec("money","Money",calc(j).paid||j.state!=="cancelled"?usd(calc(j).total):"Not charged",moneyHtml(j))+
+  sec("about","About this job",when(j),`<ul class="facts">${row("When",when(j))}${row("Length",hrs(j.hours+j.extraMin/60))}${row("Service",esc(j.svc))}${row("Booking",early(j)?ST[j.state][0]:j.confirmed?"Confirmed":"Not confirmed yet")}${row("Repeats",j.plan?esc(j.plan.freq)+(j.plan.ended?", ended":j.plan.paused?", paused":""):"One time")}${rep(j)?row("Next visit",nextTxt(j))+row("Later visits",esc(j.plan.crew)+"<small>"+esc(j.plan.win)+", "+usd(j.plan.rate)+" an hour</small>"):""}${row("Address",esc(j.addr+(j.unit?", "+j.unit:"")+", "+j.city))}${row("Customer",esc(j.cust)+"<small>"+esc(j.email)+"</small>")}${row("Phone",`<a class="lk" href="tel:${j.phone.replace(/\D/g,"")}">${esc(j.phone)}</a>`)}${row("Pets",esc(j.pets))}${j.missed&&j.missed.st!=="pending"?row("Missed review",{hours:"Hours approved",noshow:"Customer no-show",rejected:"Rejected"}[j.missed.st]):""}${j.xreq&&j.xreq.st!=="pending"?row("Extra time",j.xreq.min+" min "+j.xreq.st):""}</ul>`)+
+  sec("crew","Crew",esc(crewTxt(j)),crewHtml(j))+
+  sec("check","Checklist",done+" of "+j.check.length+" rooms finished",j.check.map((r,ri)=>`<div class="rm"><b>${r.r}</b>${r.t.map((t,ti)=>`<label class="opt"><input type="checkbox" class="check" data-a="check" data-i="${ri}.${ti}"${t.d?" checked":""}> ${t.n}</label>`).join("")}</div>`).join(""))+
+  sec("photos","Photos",ph+" photos",Object.keys(j.photos).map(g=>`<div class="row" style="justify-content:space-between"><b>${g}, ${j.photos[g]}</b>${btn("photo","Add "+g.toLowerCase()+" photo",g,"s")}</div><div class="ph">${j.photos[g]?Array.from({length:j.photos[g]},(_,i)=>`<span>${g} ${i+1}</span>`).join(""):`<span>None yet</span>`}</div>`).join("")+`<p class="hint">Placeholders. Real photos come from the customer and the crew.</p>`)+
+  sec("issue","Reported issue",j.issue?j.issue.st:"None",j.issue?`<ul class="li"><li><span class="g"><b>${esc(j.issue.x)}</b><small>Reported by ${esc(j.issue.by)}</small></span><span class="chip ${j.issue.st==="Open"?"c-warn":"c-ok"}">${j.issue.st}</span></li></ul><div class="ph"><span class="${j.issue.photo?"":"gone"}">Issue photo</span></div><div class="row">${btn("issueres",j.issue.st==="Open"?"Resolve issue":"Reopen issue")}${btn("issuephoto",j.issue.photo?"Remove photo":"Restore photo")}</div>`:`<p class="hint">No issue reported on this job.</p><div class="row">${btn("report","Report an issue")}</div>`)+
+  sec("notes","Notes",j.notes.length+(j.notes.length===1?" note":" notes"),`<ul class="li">${j.notes.map(n=>`<li><span class="g"><span>${esc(n.x)}</span><small>${esc(n.by)} · ${esc(n.role)} · ${n.t}</small></span></li>`).join("")}</ul><form data-f="note" class="rm"><label class="field">Add a note<input class="input" name="x" required maxlength="200" placeholder="Something the office or crew should know"></label><div class="row"><button class="btn" data-a="note" data-i="">Add note</button></div></form>`)+
+  sec("access","Access",esc(j.how),`<ul class="facts">${row("How we get in",esc(j.how))}${row("Details",esc(j.code)||"None")}${row("Supplies","Crew brings supplies")}</ul><div class="row">${btn("edit","Edit access","access")}</div>`)+
+  sec("msg","Messages",j.thread.length+" sent",`${j.thread.length?`<div class="msgs">${j.thread.map(m=>`<div>${esc(m.x)}<small>To ${m.to} · ${m.t} · Sent</small></div>`).join("")}</div>`:`<p class="hint">No messages sent from this job yet.</p>`}<form data-f="msg" class="rm"><label class="field">To<select class="input" name="to"><option value="the crew"${j.crew.length?"":" disabled"}>The crew${j.crew.length?"":" (nobody assigned)"}</option><option value="the customer">The customer</option></select></label><label class="field">Message<textarea class="input" name="x" required maxlength="300"></textarea></label><div class="row"><button class="btn pri" data-a="msg" data-i="">Send message</button></div></form>`)}
+
+const drw=document.getElementById("drw");
+function render(){
+  document.getElementById("tiles").innerHTML=JOBS.map(j=>`<button type="button" class="tile" data-job="${j.id}"><span class="tw">${when(j)}</span><span class="tt">${esc(j.svc)}</span><span class="ts">${esc(j.cust)} · ${esc(j.addr)}</span><span class="ts">${esc(crewTxt(j))}</span><span class="chips">${chipsHtml(j)}<span class="chip c-outline">${j.plan?"Repeating":"One time"}</span></span></button>`).join("");
+  if(!cur||!drw.open)return;
+  const j=cur,y=drw.scrollTop,A=acts(j),w=why(j),tv=(document.getElementById("toast")||{}).innerHTML||"";
+  drw.innerHTML=`<div class="dbar"><span class="prop">Proposal</span><button type="button" class="x" data-a="close" aria-label="Close">×</button></div>
+  <div class="dh"><div class="dt" id="dt" tabindex="-1">${esc(j.svc)}</div><div class="dm">${esc(j.cust)} · ${when(j)}</div><div class="chips">${chipsHtml(j,"stchip")}<span class="chip c-outline">${j.plan?"Repeating, "+esc(j.plan.freq.toLowerCase())+(j.plan.ended?", ended":j.plan.paused?", paused":""):"One time"}</span></div></div>
+  <div class="pv"><span>Proposal preview: show this job as</span><div class="tabs" role="group" aria-label="Job state">${Object.keys(ST).map(k=>`<button type="button" class="sg${j.state===k?" on":""}" aria-pressed="${j.state===k}" data-a="state" data-i="${k}">${ST[k][0]}</button>`).join("")}</div></div>
+  <div class="acts">${A.map((a,i)=>btn(a[0],a[1],"","lg"+(i?"":" pri"))).join("")}</div>
+  <div class="why">${w?`<span>${w}</span>`:""}</div>
+  <div class="dbody">${body(j)}</div><div id="toast" role="status" aria-live="polite">${tv}</div>`;
+  drw.scrollTop=y;
+  if(focusKey){const el=drw.querySelector(`[data-a="${focusKey[0]}"][data-i="${focusKey[1]}"]`)||document.getElementById("dt");el.focus({preventScroll:true});focusKey=null}
+  fresh=0}
+let tT;function toast(t,m){render();const el=document.getElementById("toast");if(!el)return;el.innerHTML=`<b>${esc(t)}</b><span>${esc(m||"Added to History.")}</span>`;clearTimeout(tT);tT=setTimeout(()=>{const e=document.getElementById("toast");if(e)e.innerHTML=""},5000)}
+
+const dlg=document.createElement("dialog");dlg.className="ask";dlg.setAttribute("aria-labelledby","dlg-t");drw.after(dlg);dlg.addEventListener("click",e=>{if(e.target.closest("[value=no]"))dlg.close("no")});
+function ask(t,html,ok,fn,danger){
+  dlg.innerHTML=`<form method="dialog" class="dialog"><h3 id="dlg-t">${t}</h3>${html}<div class="dialog-f"><button type="button" class="btn lg" value="no">Back</button><button class="btn lg ${danger?"dgr":"pri"}" value="ok">${ok}</button></div></form>`;
+  dlg.returnValue="";dlg.onclose=()=>{if(dlg.returnValue==="ok")fn(new FormData(dlg.firstChild));else render()};dlg.showModal()}
+const scopeHtml=(j,whole)=>rep(j)?`<fieldset><legend>This job repeats. Apply to</legend><label class="opt"><input type="radio" class="radio" name="scope" value="This visit only" checked> This visit</label><label class="opt"><input type="radio" class="radio" name="scope" value="This and later visits"> This and later</label>${whole?`<label class="opt"><input type="radio" class="radio" name="scope" value="The whole arrangement"> The whole arrangement<small>Every visit, past ones stay in the record</small></label>`:""}</fieldset>`:"";
+const sel=(name,list,v)=>`<select class="input" name="${name}">${list.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("")}</select>`;
+const tell=`<label class="opt"><input type="checkbox" class="check" name="tell" checked> Tell the customer</label>`;
+const later=fd=>fd.get("scope")&&fd.get("scope")!=="This visit only";
+const nothing=()=>toast("Nothing changed","The job is as it was.");
+const toUpcoming=j=>{if(["onway","onsite","missed","unassigned"].includes(j.state)&&(j.state!=="unassigned"||j.crew.length))setState(j,"upcoming")};
+function laterOnly(j){const d=dlg.querySelector("[name=date]"),w=dlg.querySelector("[name=win]"),v=()=>w.setCustomValidity(d.value&&startOf(d.value,w.value)<=j.clock?"That time has passed. It is now "+stamp(j.clock)+".":"");dlg.firstChild.addEventListener("input",v);v()}
+
+const ACT={
+  close(){drw.close()},
+  filt(j,i){filt=i;render()},
+  state(j,i){seed(j,i);filt="all";toast("Showing this job as "+ST[i][0],"Sample history reset for this state. The visit is on "+fmtD(j.date)+".")},
+  confirm(j){const q=j.state==="quote";j.confirmed=true;add(j,q?"Quote accepted, booking confirmed":"Booking confirmed",["edits"],{from:q?"Quote":"Pending",to:"Confirmed"});if(q)j.state=j.crew.length?"upcoming":"unassigned";
+    sys(j,"Booking confirmation sent",["msg"],"Email to the customer · Sent");toast("Confirmed",q&&!j.crew.length?"Now assign a crew.":"")},
+  continue(j){const q=j.state==="quote",o=(v,t,s,c)=>`<label class="opt"><input type="radio" class="radio" name="next" value="${v}"${c?" checked":""}> <span>${t}<small>${s}</small></span></label>`;
+    ask("Continue draft",`<div class="g2"><label class="field">Service${sel("svc",SVCS,j.svc)}</label><label class="field">Length in hours<input class="input" type="number" name="hours" min="1" max="12" step="0.5" value="${j.hours}" required></label></div><div class="g2"><label class="field">Date<input class="input" type="date" name="date" value="${j.date}" min="${TODAY}" required></label><label class="field">Arrival window${sel("win",WINS,j.win)}</label></div><fieldset><legend>Then</legend>${o("place","Place the booking","It still needs to be confirmed",true)}${q?o("save","Send the quote again","The customer gets the new details"):o("quote","Send as a quote","The customer decides")+o("save","Keep as a draft","Nothing is sent")}</fieldset>`,"Continue",fd=>{
+      const nx=fd.get("next"),w0=when(j),v={svc:fd.get("svc"),hours:+fd.get("hours")};let n=0;
+      const log=(t,from,to)=>add(j,t,["edits"],{from,to,same:n++>0});
+      priced(j,()=>{if(v.svc!==j.svc){log("Service changed",j.svc,v.svc);j.svc=v.svc}if(v.hours!==j.hours){log("Length changed",hrs(j.hours),hrs(v.hours));j.hours=v.hours}
+        j.date=fd.get("date");j.win=fd.get("win");if(when(j)!==w0)log("Date and time changed",w0,when(j))},{same:true,note:"New length."});
+      if(j.plan)Object.assign(j.plan,{anchor:j.date,win:j.win});
+      if(nx==="place"){add(j,"Booking placed",["edits"],{from:ST[j.state][0],to:"Pending",same:n>0});j.state=j.crew.length?"upcoming":"unassigned";sys(j,"Booking request email sent",["msg"],"Email to the customer · Sent");return toast("Booking placed","It still needs to be confirmed.")}
+      if(nx==="quote")setState(j,"quote","Quote created",["edits","money"]);
+      else if(!n&&!q)return nothing();
+      if(q&&!n)j.clock=new Date(j.clock.getTime()+60000);
+      if(j.state==="quote")sys(j,"Quote sent",["msg"],"Email to the customer · "+usd(calc(j).total)+" · Sent");
+      toast(j.state==="quote"?"Quote sent":"Draft saved")});laterOnly(j)},
+  crew(j){
+    ask(j.crew.length?"Change the crew":"Assign crew",`<p>${esc(j.svc)}, ${when(j)}</p>${scopeHtml(j)}<div class="rm">${PEOPLE.map(p=>p.off?`<div class="pick off"><span><b>${p.n}</b><small>${p.off}. Cannot be assigned.</small></span><span class="chip c-clear">Unavailable</span></div>`:`<div class="pick"><label class="opt"><input type="checkbox" class="check" name="crew" value="${p.n}"${j.crew.includes(p.n)?" checked":""}><span>${p.n}<small>Free · ${p.away} min away</small></span></label><label class="opt l"><input type="radio" class="radio" name="lead" value="${p.n}"${j.lead===p.n?" checked":""}> Lead</label></div>`).join("")}</div><p class="hint">People on a day off or on leave are never assignable. There is no override.</p>`,j.crew.length?"Save crew":"Assign crew",fd=>{
+      const old=crewTxt(j),c=fd.getAll("crew"),lead=c.includes(fd.get("lead"))?fd.get("lead"):c[0],gone=j.crew.filter(n=>!c.includes(n));
+      if(c.join()===j.crew.join()&&lead===j.lead)return nothing();
+      j.crew=c;j.lead=lead;
+      add(j,old==="Nobody"?"Crew assigned":"Crew changed",["crew","edits"],{from:old,to:crewTxt(j),note:fd.get("scope")||""});
+      leaveVisit(j,gone,j.date);
+      if(j.state==="unassigned")toUpcoming(j);
+      if(["onsite","onway"].includes(j.state)){const has=k=>c.some(n=>(j.tl[n]||{})[k]);setState(j,j.state==="onsite"&&has("in")?"onsite":has("way")?"onway":"upcoming")}
+      if(j.plan&&(later(fd)||early(j)))j.plan.crew=crewTxt(j);
+      if(!early(j))sys(j,"Crew told about the change",["msg"],"App notice to "+names(c.concat(gone))+" · Sent");
+      toast("Crew is now "+crewTxt(j))});
+    const cb=[...dlg.querySelectorAll("[name=crew]")],v=()=>cb[0].setCustomValidity(cb.some(x=>x.checked)?"":"Pick at least one person.");dlg.firstChild.addEventListener("change",v);v()},
+  resched(j){const fee=inside24(j),fw=feeFor(j,"Moved"),b=["onway","onsite","missed"].includes(j.state);
+    ask("Reschedule",`${scopeHtml(j)}<div class="g2"><label class="field">Date<input class="input" type="date" name="date" value="${j.date}" min="${TODAY}" required></label><label class="field">Arrival window${sel("win",WINS,j.win)}</label></div>${fee?`<fieldset><legend>Reschedule fee, $25.00</legend><p class="hint">${feeWhy(j)}</p><label class="opt"><input type="radio" class="radio" name="fee" value="waive" checked> Waive the fee</label><label class="opt"><input type="radio" class="radio" name="fee" value="charge"> Charge the fee</label></fieldset>`:`<p class="hint">${feeWhy(j)} No reschedule fee.</p>`}${b?`<p>The job returns to Upcoming and the crew is told. Clock times, arrival, checklist and open requests from the earlier visit stay in History only. Time already worked is still paid.${j.missed&&j.missed.st==="pending"?" The missed-visit review closes without crew pay, so answer it first if the crew should be paid for waiting.":""}</p>`:""}${tell}`,"Reschedule",fd=>{
+      const d=fd.get("date"),w=fd.get("win"),day=j.date;if(d===j.date&&w===j.win)return nothing();
+      const old=when(j);j.date=d;j.win=w;add(j,"Rescheduled",["edits"],{from:old,to:when(j),note:fd.get("scope")||""});clearVisit(j,day);toUpcoming(j);
+      if(later(fd))Object.assign(j.plan,{win:w,anchor:d});
+      if(fd.get("fee")==="charge"){j.fees.push({n:"Reschedule fee",a:25,st:"Owed",why:fw});add(j,"Reschedule fee added",["money"],{to:"$25.00 owed",same:true})}
+      else if(fee)add(j,"Reschedule fee waived",["money"],{from:"$25.00",to:"$0.00",same:true});
+      if(fd.get("tell"))sys(j,"New time sent",["msg"],"Text and email to the customer · Sent");
+      if(j.crew.length)sys(j,"Crew told about the new time",["msg"],"App notice to "+names(j.crew)+" · Sent");
+      toast("Rescheduled to "+when(j))});laterOnly(j)},
+  edit(j,i){
+    ask(i==="access"?"Edit access":"Edit job",`${scopeHtml(j)}${i==="access"?"":`<div class="g2"><label class="field">Service${sel("svc",SVCS,j.svc)}</label><label class="field">Length in hours<input class="input" type="number" name="hours" min="1" max="12" step="0.5" value="${j.hours}" required></label></div><div class="g2"><label class="field">Address<input class="input" name="addr" value="${esc(j.addr)}" required></label><label class="field">Unit<input class="input" name="unit" value="${esc(j.unit)}"></label></div><label class="field">Customer phone<input class="input" name="phone" value="${esc(j.phone)}" required pattern="[0-9 +\\(\\)\\-]{10,}" title="Phone number needs 10 digits, like (555) 010-0100"></label><label class="field">Pets<input class="input" name="pets" value="${esc(j.pets)}"></label>`}<label class="field">How we get in${sel("how",HOWS,j.how)}</label><label class="field">Access details<input class="input" name="code" value="${esc(j.code)}"></label>`,"Save changes",fd=>{
+      const F=[["svc","Service"],["hours","Length",hrs],["addr","Address"],["unit","Unit"],["phone","Customer phone"],["pets","Pets"],["how","How we get in"],["code","Access details"]];let n=0;
+      priced(j,()=>F.forEach(([k,l,f=x=>x])=>{if(!fd.has(k))return;let v=fd.get(k).trim();if(k==="hours")v=+v;if(v===j[k])return;add(j,l+" changed",["edits"],{from:f(j[k])||"None",to:f(v)||"None",note:fd.get("scope")||"",same:n>0});j[k]=v;n++}),{same:true,note:"New length."});
+      n?toast("Saved "+n+(n===1?" change":" changes")):nothing()})},
+  cancel(j){const E=early(j),fw=feeFor(j,"Cancelled"),fee=!E&&inside24(j)?50:0,m=calc(j),wk=j.crew.filter(n=>payMin(j,n));
+    ask("Cancel this job",`${scopeHtml(j,true)}<label class="field">Reason${sel("why",["Customer asked to cancel","Customer is travelling","No crew available","Weather","Booked by mistake"])}</label><label class="opt"><input type="checkbox" class="check" name="behalf"> The customer asked for this</label>${fee?`<fieldset><legend>Cancellation fee, ${usd(fee)}</legend><p class="hint">${feeWhy(j)}</p><label class="opt"><input type="radio" class="radio" name="fee" value="charge" checked> Add the fee</label><label class="opt"><input type="radio" class="radio" name="fee" value="waive"> Waive the fee</label></fieldset>`:`<p class="hint">${E?"It was never booked.":feeWhy(j)} No cancellation fee.</p>`}<p class="hint">${m.left?"Refund: "+usd(m.left)+" was paid and can be refunded under Money.":"Refund: nothing has been charged, so there is nothing to refund."}${wk.length?" The crew is paid for the time worked until you cancel. So far: "+wk.map(n=>esc(n)+" "+dur(payMin(j,n))).join(", ")+".":""}</p>${E?"":tell}`,"Cancel job",fd=>{
+      const sc=fd.get("scope")||(E&&j.plan?"The whole arrangement":"");
+      add(j,"Job cancelled",["edits"],{role:"Office"+(fd.get("behalf")?", on behalf of the customer":""),from:ST[j.state][0],to:"Cancelled",note:"Reason: "+fd.get("why")+"."+(sc?" "+sc+".":"")});j.state="cancelled";
+      clockOut(j,j.crew);dropAsk(j,"The job was cancelled.");
+      if(sc&&sc!=="This visit only"&&!j.plan.ended){j.plan.ended=true;add(j,"Repeating plan ended",["edits"],{from:j.plan.freq,to:"Ended",note:sc,same:true})}
+      if(fee&&fd.get("fee")==="charge"){j.fees.push({n:"Cancellation fee",a:fee,st:"Owed",why:fw});add(j,"Cancellation fee added",["money"],{to:usd(fee)+" owed",same:true})}
+      else if(fee)add(j,"Cancellation fee waived",["money"],{from:usd(fee),to:"$0.00",same:true});
+      if(fd.get("tell"))sys(j,"Cancellation sent",["msg"],"Text and email to the customer · Sent");
+      if(j.crew.length&&!E)sys(j,"Crew told about the cancellation",["msg"],"App notice to "+names(j.crew)+" · Sent");
+      toast("Job cancelled")},true)},
+  start(j){const who=j.crew.filter(n=>!(j.tl[n]||{}).in);add(j,"Job started",["crew","edits"],{from:ST[j.state][0],to:"On site",note:"Clock-in entered by the office for "+names(who)+". No location data."});
+    who.forEach(n=>{j.tl[n]=Object.assign(j.tl[n]||{},{in:j.clock,inOff:true})});j.state="onsite";toast("Job started")},
+  done(j){const no=j.crew.filter(n=>!(j.tl[n]||{}).in);add(j,"Marked as done",["crew","edits"],{from:ST[j.state][0],to:"Done",note:no.length?"No time recorded for "+names(no)+". Enter their hours under Crew.":""});
+    clockOut(j,j.crew);j.state="done";
+    const m=calc(j);if(m.bal){charge(j,m.bal,{who:"System",role:"Automatic",same:true});sys(j,"Receipt sent",["msg"],"Email to the customer · Sent")}
+    toast("Marked as done",no.length?"No time recorded for "+names(no)+". Enter their hours under Crew.":"")},
+  hours(j,i){const n=j.crew[i],o=payMin(j,n);
+    ask("Hours for "+esc(n),`<p>${o?"Recorded now: "+dur(o)+".":"No time is recorded for this person."} What you enter here is what they are paid for.</p><div class="g2"><label class="field">Hours<input class="input" type="number" name="h" min="0" max="16" step="0.25" required></label><label class="field">Minutes<input class="input" type="number" name="m" min="0" max="59" step="1" value="0" required></label></div><label class="field">Reason<input class="input" name="why" required maxlength="100" pattern=".*\\S.*" title="Say why the hours are entered by hand"></label>`,"Save hours",fd=>{
+      const min=Math.round(+fd.get("h")*60)+ +fd.get("m"),had=(j.tl[n]||{}).office;if(min===o&&(had!=null||o))return nothing();
+      j.tl[n]=Object.assign(j.tl[n]||{},{office:min});add(j,"Hours entered by the office",["crew","edits","money"],{from:o?dur(o):"No time recorded",to:dur(min),note:n+". Reason: "+fd.get("why").trim()+"."});toast("Saved "+dur(min)+" for "+n)})},
+  dup(j){ask("Duplicate this job",`<p>A copy keeps the service, hourly rate, extras, address, crew, access, payment method and notes. It is a one-time job.</p><label class="field">Date of the copy<input class="input" type="date" name="date" value="${plus(j.date,7)}" min="${plus(TODAY,1)}" required></label>`,"Duplicate",fd=>{
+      const id="n"+(++nid),b=JSON.parse(JSON.stringify(BASE[j.id]));["svc","hours","rate","extras","addr","unit","phone","pets","how","code"].forEach(k=>b[k]=JSON.parse(JSON.stringify(j[k])));Object.assign(b,{id,plan:null});BASE[id]=b;
+      const k={id};seed(k,"unassigned");add(j,"Duplicated",["edits"],{});
+      Object.assign(k,{confirmed:true,date:fd.get("date"),crew:j.crew.slice(),lead:j.lead,win:j.win,card:j.card,notes:j.notes.slice(),state:j.crew.length?"upcoming":"unassigned",clock:j.clock,
+        hist:[{t:j.clock,title:"Created as a copy",c:["edits"],who:ME,role:"Office",note:"Copy of the "+fmtD(j.date)+" visit."}]});
+      b.init=k.state;JOBS.push(k);
+      Object.assign(j.hist[0],{to:when(k),note:"New one-time job, "+ST[k.state][0].toLowerCase()+"."});toast("Duplicated to "+fmtD(k.date),"The copy is on the page behind this drawer.")})},
+  plan(j){const past=j.state==="done";
+    if(!j.plan)return ask("Make it repeat",`<label class="field">How often${sel("freq",FREQ,"Every 2 weeks")}</label><p class="hint">Repeating visits get 10% off the hourly price. ${past?"This visit is finished, so its price stays the same and the discount starts with the next one.":"The discount includes this visit."} Later visits keep this crew and arrival window.</p>`,"Make it repeat",fd=>{
+      priced(j,()=>{j.plan={freq:fd.get("freq"),paused:false,ended:false,crew:crewTxt(j),win:j.win,rate:j.rate,anchor:j.date};if(!past)j.disc=.1;add(j,"Made repeating",["edits"],{from:"One time",to:j.plan.freq,note:past?"Discount starts with the next visit.":""})},{same:true,note:"Repeating plan discount."});toast("Now repeats "+j.plan.freq.toLowerCase())});
+    const p=j.plan;
+    ask("Repeating plan",`<p>${esc(p.freq)}${p.paused?", paused":""}. Later visits: ${esc(p.crew)}, ${esc(p.win)}.</p><fieldset><legend>What to change</legend><label class="opt"><input type="radio" class="radio" name="what" value="freq" checked> Change how often</label>${sel("freq",FREQ.filter(f=>f!==p.freq))}<label class="opt"><input type="radio" class="radio" name="what" value="pause"> ${p.paused?"Resume the plan":"Pause the plan"}</label><label class="opt"><input type="radio" class="radio" name="what" value="end"> End the plan</label></fieldset><fieldset><legend>Starting from</legend><label class="opt"><input type="radio" class="radio" name="from" value="From this visit" checked> This visit</label><label class="opt"><input type="radio" class="radio" name="from" value="The whole plan"> The whole plan</label></fieldset>`,"Save plan",fd=>{
+      const w=fd.get("what"),note=fd.get("from");
+      if(w==="freq"){const o=p.freq;p.freq=fd.get("freq");add(j,"Repeating plan changed",["edits"],{from:o,to:p.freq,note});toast("Now repeats "+p.freq.toLowerCase())}
+      else if(w==="pause"){p.paused=!p.paused;add(j,p.paused?"Repeating plan paused":"Repeating plan resumed",["edits"],{from:p.paused?"Active":"Paused",to:p.paused?"Paused":"Active",note});toast(p.paused?"Plan paused":"Plan resumed")}
+      else{p.ended=true;add(j,"Repeating plan ended",["edits"],{from:p.freq,to:"Ended",note});toast("Plan ended")}})},
+  addprice(j){ask("Add to price",`<div class="g2"><label class="field">Amount before tax<input class="input" type="number" name="a" min="0.01" max="2000" step="0.01" value="25.00" required></label><label class="field">What for<input class="input" name="n" required maxlength="60" value="Extra room"></label></div>`,"Add to price",fd=>{
+    const a=+fd.get("a"),n=fd.get("n").trim();priced(j,()=>j.adjust.push({n,a}),{note:"Added "+usd(a)+" before tax: "+n+"."});toast("Added "+usd(a)+" to the price")})},
+  rate(j){ask("Change hourly rate",`${scopeHtml(j)}<label class="field">Hourly rate<input class="input" type="number" name="rate" min="1" max="500" step="0.01" value="${j.rate.toFixed(2)}" required></label><p class="hint">${hrs(j.hours)} on this job. The total is worked out again${calc(j).paid?", and any balance or refund due shows under Money":""}.</p>`,"Save rate",fd=>{
+    const r=r2(+fd.get("rate")),o=j.rate;if(r===o)return nothing();priced(j,()=>{add(j,"Hourly rate changed",["money","edits"],{from:usd(o),to:usd(r),note:fd.get("scope")||""});j.rate=r;if(j.plan&&(later(fd)||early(j)))j.plan.rate=r},{same:true,note:"New hourly rate."});toast("Hourly rate is now "+usd(r))})},
+  tip(j){ask("Add a tip",`<p>${j.card===CARDS[2]?"Recorded as collected in cash or by check.":"Charged to "+esc(j.card)+"."} Tips are not taxed here.</p><label class="field">Tip<input class="input" type="number" name="a" min="0.01" max="500" step="0.01" value="10.00" required></label>`,"Add tip",fd=>{
+    const a=r2(+fd.get("a")),o=calc(j).tip;j.tips.push({a,card:j.card});add(j,"Tip added",["money"],{from:usd(o),to:usd(calc(j).tip),note:usd(a)+" · "+j.card+"."});toast("Added a "+usd(a)+" tip")})},
+  chargebal(j){const b=calc(j).bal;charge(j,b);toast((j.card===CARDS[2]?"Recorded ":"Charged ")+usd(b))},
+  refund(j){const m=calc(j),max=m.left,on={};j.pays.forEach(p=>{const l=r2(p.a-p.ref);if(l)on[p.card]=r2((on[p.card]||0)+l)});
+    ask("Refund",`<p>${m.over?usd(m.over)+" was paid over the total. ":""}Up to ${usd(max)} can be refunded. It goes back to what was charged: ${Object.keys(on).map(c=>esc(back(c))+" ("+usd(on[c])+")").join(", ")}.${m.tip?" The tip is not part of this.":""}</p><div class="g2"><label class="field">Amount<input class="input" type="number" name="a" min="0.01" max="${max}" step="0.01" value="${(m.over||Math.min(20,max)).toFixed(2)}" required></label><label class="field">Reason${sel("why",["Customer not satisfied","Service not finished","Price lowered","Charged twice","Goodwill"],m.over?"Price lowered":"")}</label></div><label class="opt"><input type="checkbox" class="check" name="mail" checked> Email a receipt to the customer</label>`,"Refund",fd=>{
+      const a=r2(+fd.get("a")),to={};let left=a;
+      j.pays.slice().reverse().forEach(p=>{const x=r2(Math.min(left,p.a-p.ref));if(x<=0)return;p.ref=r2(p.ref+x);left=r2(left-x);to[p.card]=r2((to[p.card]||0)+x)});
+      const T=Object.keys(to),txt=T.map(c=>back(c)+(T.length>1?" "+usd(to[c]):"")).join(", ");
+      add(j,"Refund issued",["money"],{from:"Net collected "+usd(m.net),to:usd(r2(m.net-a)),note:usd(a)+" to "+txt+" · "+fd.get("why")+" · Refunded."});
+      j.refunds.push({a,credit:Math.min(a,m.over),to:txt,why:fd.get("why"),by:ME,t:stamp(j.clock)});
+      if(fd.get("mail"))sys(j,"Refund receipt sent",["msg"],"Email to the customer · Sent");toast("Refunded "+usd(a))})},
+  addfee(j){ask("Add fee",`<div class="g2"><label class="field">Fee${sel("n",["Cancellation fee","Reschedule fee","No-show fee","Lockout fee"])}</label><label class="field">Amount<input class="input" type="number" name="a" min="0.01" max="500" step="0.01" value="25.00" required></label></div><p class="hint">The fee is owed until you charge or void it.</p>`,"Add fee",fd=>{
+    const a=+fd.get("a");j.fees.push({n:fd.get("n"),a,st:"Owed"});add(j,fd.get("n")+" added",["money"],{to:usd(a)+" owed"});toast("Added "+fd.get("n").toLowerCase())})},
+  feecharge(j,i){const f=j.fees[i];f.st="Charged";f.card=j.card;add(j,f.n+" charged",["money"],{from:"Owed",to:"Charged",note:j.card+" · "+usd(f.a)+" · Paid."});toast("Charged "+usd(f.a)+" fee")},
+  feerefund(j,i){const f=j.fees[i];f.st="Refunded";add(j,f.n+" refunded",["money"],{from:"Charged",to:"Refunded",note:usd(f.a)+" to "+back(f.card)+"."});toast("Refunded "+usd(f.a)+" fee")},
+  feevoid(j,i){const f=j.fees[i];ask("Void "+f.n.toLowerCase(),`<p>${usd(f.a)} will no longer be owed.</p><label class="field">Reason<input class="input" name="why" required maxlength="80" value="Goodwill"></label>`,"Void fee",fd=>{
+    f.st="Voided";f.why="Voided: "+fd.get("why");add(j,f.n+" voided",["money"],{from:"Owed",to:"Voided",note:"Reason: "+fd.get("why")+"."});toast("Voided "+usd(f.a)+" fee")})},
+  card(j){ask("Change how this job is paid",`<fieldset><legend>Pays with</legend>${CARDS.map(c=>`<label class="opt"><input type="radio" class="radio" name="card" value="${c}"${c===j.card?" checked":""}> ${c}</label>`).join("")}</fieldset>`,"Save",fd=>{
+    const c=fd.get("card");if(c===j.card)return nothing();add(j,"Payment method changed",["money","edits"],{from:j.card,to:c});j.card=c;toast("Now pays with "+c)})},
+  xok(j){const r=j.xreq;r.st="approved";priced(j,()=>{add(j,"Extra time approved",["edits","money"],{from:j.extraMin+" min",to:j.extraMin+r.min+" min",note:"Asked by "+r.by+"."});j.extraMin+=r.min},{same:true,note:"Extra time."});
+    sys(j,"Crew told: extra time approved",["msg"],"App notice to "+r.by+" · Sent");toast("Approved "+r.min+" minutes")},
+  xno(j){const r=j.xreq;r.st="declined";add(j,"Extra time declined",["edits"],{note:r.min+" min asked by "+r.by+"."});sys(j,"Crew told: extra time declined",["msg"],"App notice to "+r.by+" · Sent");toast("Declined "+r.min+" minutes")},
+  mhours(j){const A=names(waited(j));j.missed.st="hours";add(j,"Missed visit reviewed",["edits","money"],{from:"Needs review",to:"Hours approved",note:A+" paid for "+dur(j.missed.min)+"."});toast("Approved "+j.missed.min+" min for "+A)},
+  mnoshow(j){const A=names(waited(j));j.missed.st="noshow";add(j,"Missed visit reviewed",["edits","money"],{from:"Needs review",to:"Customer no-show",note:A?A+" paid for "+dur(j.missed.min)+".":"No waiting time to pay."});
+    j.fees.push({n:"No-show fee",a:50,st:"Owed"});add(j,"No-show fee added",["money"],{to:"$50.00 owed",same:true});toast("Approved as customer no-show")},
+  mreject(j){j.missed.st="rejected";add(j,"Missed visit reviewed",["edits"],{from:"Needs review",to:"Rejected",note:"No pay for waiting time."});toast("Rejected")},
+  holkeep(j){const h=j.holiday;h.st="keep";add(j,"Holiday visit kept",["edits"],{from:"Needs an answer",to:"Keep",note:fmtD(h.date)+", "+h.n+"."});toast("Visit kept on "+fmtD(h.date))},
+  holskip(j){const h=j.holiday;h.st="skip";add(j,"Holiday visit skipped",["edits"],{from:"Needs an answer",to:"Skip",note:fmtD(h.date)+", "+h.n+". The plan carries on after it."});sys(j,"Skipped visit sent",["msg"],"Email to the customer · Sent");toast("Skipped "+fmtD(h.date))},
+  holmove(j){const h=j.holiday;ask("Reschedule the holiday visit",`<p>${fmtD(h.date)} is ${h.n}. Only this one visit moves.</p><div class="g2"><label class="field">New date<input class="input" type="date" name="date" value="${plus(h.date,1)}" min="${plus(TODAY,1)}" required></label><label class="field">Arrival window${sel("win",WINS,j.plan.win)}</label></div>`,"Reschedule visit",fd=>{
+      h.st="move";h.to=fmtD(fd.get("date"))+", "+fd.get("win");add(j,"Holiday visit rescheduled",["edits"],{from:fmtD(h.date)+", "+j.plan.win,to:h.to,note:h.n+". This visit only."});sys(j,"New time sent",["msg"],"Email to the customer · Sent");toast("Moved to "+h.to)});
+    const d=dlg.querySelector("[name=date]"),v=()=>d.setCustomValidity(d.value===h.date?"That is the holiday. Pick another day.":"");d.addEventListener("input",v)},
+  photo(j,g){const o=j.photos[g]++;add(j,g+" photo added",["edits"],{from:o+(o===1?" photo":" photos"),to:j.photos[g]+(o===0?" photo":" photos")});toast("Added "+g.toLowerCase()+" photo")},
+  check(j,i){const [r,t]=i.split(".").map(Number),x=j.check[r].t[t];x.d=!x.d;add(j,"Checklist: "+j.check[r].r+", "+x.n,["crew","edits"],{from:x.d?"Not done":"Done",to:x.d?"Done":"Not done"});toast(x.n+(x.d?" checked off":" unchecked"))},
+  report(j){ask("Report an issue",`<label class="field">What happened<textarea class="input" name="x" required maxlength="200">Broken blind in the bedroom.</textarea></label>`,"Report issue",fd=>{
+    j.issue={x:fd.get("x").trim(),by:ME,st:"Open",photo:true};add(j,"Problem reported",["edits"],{note:j.issue.x});toast("Issue reported")})},
+  issueres(j){const o=j.issue.st;j.issue.st=o==="Open"?"Resolved":"Open";add(j,"Reported issue "+(o==="Open"?"resolved":"reopened"),["edits"],{from:o,to:j.issue.st});toast(o==="Open"?"Issue resolved":"Issue reopened")},
+  issuephoto(j){j.issue.photo=!j.issue.photo;add(j,"Issue photo "+(j.issue.photo?"restored":"removed"),["edits"],{from:j.issue.photo?"Removed":"Shown",to:j.issue.photo?"Shown":"Removed"});toast(j.issue.photo?"Photo restored":"Photo removed")},
+  note(j,i,fd){const x=fd.get("x").trim();if(!x)return;add(j,"Note added",["edits"],{note:x});j.notes.push({x,by:ME,role:"Office",t:stamp(j.clock)});toast("Note added")},
+  msg(j,i,fd){const x=fd.get("x").trim(),to=fd.get("to");if(!x)return;add(j,"Message sent to "+to,["msg"],{note:"“"+x+"” · "+(to==="the crew"?"App message":"Text")+" · Sent"});j.thread.push({x,to,t:stamp(j.clock)});toast("Message sent to "+to)}
+};
+drw.addEventListener("click",e=>{if(e.target===drw)return drw.close();const b=e.target.closest("[data-a]");if(!b||b.closest("form[data-f]"))return;focusKey=[b.dataset.a,b.dataset.i];ACT[b.dataset.a](cur,b.dataset.i)});
+drw.addEventListener("submit",e=>{const f=e.target.closest("form[data-f]");if(!f)return;e.preventDefault();focusKey=[f.dataset.f,""];ACT[f.dataset.f](cur,"",new FormData(f))});
+drw.addEventListener("toggle",e=>{if(e.target.dataset&&e.target.dataset.s)open[e.target.dataset.s]=e.target.open},true);
+drw.addEventListener("close",()=>{const id=cur&&cur.id;render();const t=document.querySelector(`[data-job="${id}"]`);if(t)t.focus()});
+document.getElementById("tiles").addEventListener("click",e=>{const t=e.target.closest("[data-job]");if(!t)return;cur=JOBS.find(j=>j.id===t.dataset.job);filt="all";drw.showModal();drw.scrollTop=0;render();document.getElementById("dt").focus()});
+render();
+</script>
+</body>
+</html>
