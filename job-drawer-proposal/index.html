@@ -24,6 +24,7 @@
   --warn-txt:#fdba74;--map-road:#3a3a3a;--shadow-card:none;--shadow-pop:0 10px 30px rgba(0,0,0,.6);color-scheme:dark;
 }}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--page);color:var(--fg);font-family:var(--f);font-size:14px;line-height:20px;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .nav{background:var(--bg);border-bottom:1px solid var(--border)}
@@ -169,6 +170,21 @@ dialog.ask{border:0;padding:0;background:transparent;color:var(--fg);width:min(4
 .msgs small{display:block;font-size:12px;color:var(--muted-fg)}
 .rm{display:grid;gap:6px}
 .rm>b{font-size:13px}
+.dsec{scroll-margin-top:56px}
+.dgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wd{position:relative;display:grid;place-items:center;height:36px;border:1px solid var(--border-2);border-radius:6px;font-size:13px;font-weight:600;color:var(--muted-fg);cursor:pointer}
+.wd input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.wd:has(:checked){background:var(--primary);border-color:var(--primary);color:var(--primary-fg)}
+.wd:has(:focus-visible){outline:2px solid var(--fg);outline-offset:2px}
+.sumbox{padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--page);font-size:13px;display:grid;gap:4px}
+.sumbox b{font-size:14px;font-weight:600}
+.warnbox{border:1px solid var(--c-orange);background:var(--soft-orange);border-radius:8px;padding:12px 14px;display:grid;gap:8px;font-size:13px}
+.warnbox b{font-size:14px;font-weight:600}
+.w-t{color:var(--warn-txt)!important;font-weight:500}
+.gone-v{color:var(--muted-fg);text-decoration:line-through}
+.pvw{max-height:300px;overflow-y:auto;overscroll-behavior:contain}
+.pvw:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+textarea.msgbox{min-height:190px;font-size:13px;line-height:19px}
 #toast{position:fixed;right:16px;bottom:16px;z-index:5;width:min(360px,calc(100% - 32px));padding:14px 16px;background:var(--bg);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow-pop);font-size:14px}
 #toast:empty{display:none}
 #toast b{display:block;font-weight:600}
@@ -196,22 +212,24 @@ dialog.ask{border:0;padding:0;background:transparent;color:var(--fg);width:min(4
 <dialog class="drw" id="drw" aria-labelledby="dt"></dialog>
 <script>
 const ME="Dana Whitlock",TODAY="2027-03-11";
-const PEOPLE=[{n:"Maya Okafor",pay:24,away:8},{n:"Leo Tran",pay:21,away:12},{n:"Priya Shah",pay:23,away:15},{n:"Jonas Weber",pay:21,away:22},{n:"Sam Rivera",off:"Day off"},{n:"Noor Haddad",off:"On leave until Mar 22"}];
+const PEOPLE=[{n:"Maya Okafor",pay:24,away:8},{n:"Leo Tran",pay:21,away:12,rest:1},{n:"Priya Shah",pay:23,away:15},{n:"Jonas Weber",pay:21,away:22},{n:"Sam Rivera",off:"Day off"},{n:"Noor Haddad",off:"On leave until Mar 22"}];
 const WINS=["8:00 to 9:00 AM","9:00 to 10:00 AM","9:30 to 10:30 AM","11:00 AM to 12:00 PM","1:00 to 2:00 PM","3:00 to 4:00 PM"];
 const SVCS=["Standard service","Deep service","Move-out service"];
 const CARDS=["Visa ending 4242","Mastercard ending 5544","Collected on site, cash or check"];
-const FREQ=["Every week","Every 2 weeks","Every 4 weeks"];
+const FREQ=["Every week","Every 2 weeks","Every 4 weeks","Every month"];
+const WK={"Every week":1,"Every 2 weeks":2,"Every 4 weeks":4},DISC={"Every week":.15,"Every 2 weeks":.1,"Every 4 weeks":.05,"Every month":.05};
+const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],HOL={"2027-03-25":"Founders Day"},HOLFEE=25,BOOKED=6;
 const HOWS=["Lockbox","Door code","Someone is home","Front desk"];
 const ST={draft:["Draft","c-clear"],quote:["Quote","c-way"],unassigned:["Unassigned","c-no"],upcoming:["Upcoming","c-open"],onway:["On the way","c-way"],onsite:["On site","c-site"],done:["Done","c-done"],missed:["Missed","c-no"],cancelled:["Cancelled","c-clear"]};
 const ROOMS=[["Kitchen",["Wipe counters","Clean the sink","Mop the floor"]],["Bathroom",["Clean the mirror","Scrub the shower"]],["Living room",["Dust surfaces","Vacuum"]]];
 const BASE={
-  a:{id:"a",svc:"Standard service",cust:"Renata Vasko",phone:"(555) 010-0142",email:"renata@example.com",addr:"214 Alder Lane",unit:"Unit 3B",city:"Fairhaven",hours:3,rate:60,extras:[{n:"Inside the oven",a:35}],plan:{freq:"Every 2 weeks",paused:false,ended:false},how:"Lockbox",code:"Lockbox on the side gate, code 0000",pets:"A dog, friendly",init:"upcoming"},
+  a:{id:"a",svc:"Standard service",cust:"Renata Vasko",phone:"(555) 010-0142",email:"renata@example.com",addr:"214 Alder Lane",unit:"Unit 3B",city:"Fairhaven",hours:3,rate:60,extras:[{n:"Inside the oven",a:35}],plan:{freq:"Every 2 weeks"},how:"Lockbox",code:"Lockbox on the side gate, code 0000",pets:"A dog, friendly",init:"upcoming"},
   b:{id:"b",svc:"Deep service",cust:"Theo Marchetti",phone:"(555) 010-0177",email:"theo@example.com",addr:"9 Quarry Court",unit:"",city:"Fairhaven",hours:4,rate:60,extras:[],plan:null,how:"Someone is home",code:"Ring the bell twice",pets:"No pets",init:"onsite"},
-  c:{id:"c",svc:"Move-out service",cust:"Imani Brooks",phone:"(555) 010-0119",email:"imani@example.com",addr:"77 Tamarind Way",unit:"Apt 12",city:"Eastbrook",hours:5,rate:60,extras:[{n:"Inside the fridge",a:30}],plan:null,how:"Front desk",code:"Ask the front desk for the key",pets:"No pets",init:"unassigned"},
-  d:{id:"d",svc:"Standard service",cust:"Oskar Lindell",phone:"(555) 010-0163",email:"oskar@example.com",addr:"501 Lantern Row",unit:"",city:"Eastbrook",hours:2.5,rate:60,extras:[],plan:{freq:"Every week",paused:false,ended:false},how:"Door code",code:"Side door, code 0000",pets:"A cat",init:"done"}
+  c:{id:"c",svc:"Move-out service",cust:"Imani Brooks",phone:"(555) 010-0119",email:"imani@example.com",addr:"77 Tamarind Way",unit:"Apt 12",city:"Eastbrook",hours:5,rate:60,extras:[{n:"Inside the fridge",a:30}],plan:null,how:"Front desk",code:"Ask the front desk for the key",pets:"No pets",init:"unassigned",other:"Standard service, every 4 weeks on Tuesday, 9:00 to 10:00 AM"},
+  d:{id:"d",svc:"Standard service",cust:"Oskar Lindell",phone:"(555) 010-0163",email:"oskar@example.com",addr:"501 Lantern Row",unit:"",city:"Eastbrook",hours:2.5,rate:60,extras:[],plan:{freq:"Every week"},how:"Door code",code:"Side door, code 0000",pets:"A cat",init:"done"}
 };
 const JOBS=[];let cur=null,filt="all",focusKey=null,fresh=0,nid=0;
-const open={hist:true,money:true};
+const open={plan:true,hist:true,money:true};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const usd=n=>(n<-.004?"−":"")+"$"+Math.abs(n).toFixed(2);
 const sum=a=>a.reduce((s,x)=>s+x.a,0);
@@ -264,16 +282,63 @@ function clearVisit(j,day){const ticks=j.check.some(r=>r.t.some(t=>t.d)),had=Obj
   j.tl={};j.pins=[];j.xreq=null;j.missed=null;j.check.forEach(r=>r.t.forEach(t=>t.d=false));
   priced(j,()=>{j.extraMin=0},{same:true,note:"Extra time belonged to the earlier visit."});
   if(had)add(j,"Earlier visit closed",["crew"],{note:"Arrival, clock times and checklist start again for the new visit."+(open?" The missed-visit review was closed without an answer or crew pay.":"")+(j.earlier.length?" Crew pay for time already worked is kept.":""),same:true})}
-const STEP={"Every week":7,"Every 2 weeks":14,"Every 4 weeks":28};
-const nextDate=j=>plus(j.plan.anchor,STEP[j.plan.freq]);
-const holOn=j=>rep(j)&&!j.plan.paused&&j.holiday&&j.holiday.date===nextDate(j);
-function nextTxt(j){if(j.plan.paused)return "Paused";const d=nextDate(j),w=fmtD(d)+", "+j.plan.win;if(!holOn(j))return w;const h=j.holiday;
-  return ({pending:w+`<small>${h.n}, needs an answer</small>`,keep:w+`<small>${h.n}, visit kept</small>`,skip:fmtD(plus(d,STEP[j.plan.freq]))+", "+j.plan.win+`<small>${fmtD(d)} skipped for ${h.n}</small>`,move:h.to+`<small>Moved from ${fmtD(d)}, ${h.n}</small>`})[h.st]}
+const dow=d=>new Date(d+"T12:00").getDay();
+const pl=(n,w)=>n+" "+w+(n===1?"":"s");
+const low=t=>t[0].toLowerCase()+t.slice(1);
+const and=a=>a.length>1?a.slice(0,-1).join(", ")+" and "+a[a.length-1]:a.join("");
+const nth=n=>n+(n>10&&n<14?"th":["th","st","nd","rd"][n%10]||"th");
+const long=d=>new Date(d+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+const rest=(n,day)=>PEOPLE.some(p=>p.n===n&&p.rest===dow(day));
+const offTxt=(p,day)=>p.off||(p.rest===dow(day)?"Does not work "+DAYS[p.rest]+"s":"");
+function dropOff(j){const g=j.crew.filter(n=>rest(n,j.date));if(!g.length)return;const o=crewTxt(j);
+  j.crew=j.crew.filter(n=>!g.includes(n));if(!j.crew.includes(j.lead))j.lead=j.crew[0]||"";
+  add(j,"Crew changed",["crew","edits"],{from:o,to:crewTxt(j),note:and(g)+" does not work "+DAYS[dow(j.date)]+"s.",same:true});
+  if(!j.crew.length&&!early(j))setState(j,"unassigned")}
+function dates(p,start,n){const out=[],lim=p.until||"9999-12-31";
+  if(p.freq==="Every month"){const [y,m]=start.split("-").map(Number);
+    for(let i=0;out.length<n;i++){const last=new Date(y,m+i,0).getDate(),d=iso(new Date(y,m-1+i,Math.min(p.dom,last),12));if(d>lim)break;if(d>=start)out.push(d)}return out}
+  const sun=plus(start,-dow(start));
+  for(let w=0;w<400;w++)for(const x of p.days){const d=plus(sun,w*7*WK[p.freq]+x);if(d>lim||out.length>=n)return out;if(d>=start)out.push(d)}
+  return out}
+const sortV=p=>p.visits.sort((a,b)=>a.date<b.date?-1:1);
+function fill(j){const p=j.plan,o=p.visits;
+  p.visits=dates(p,j.date,BOOKED+1).filter(d=>d>j.date).slice(0,BOOKED).map((d,i)=>{const s=o.find(v=>v.date===d&&!v.from);return {id:(o[i]||{}).id||"v"+(p.vid=(p.vid||0)+1),fixed:(o[i]||{}).fixed,date:d,disc:DISC[p.freq],hol:HOL[d]?(s&&s.hol)||"pending":"",by:s&&s.by}});p.last=null}
+const live=j=>j.plan?j.plan.visits.filter(v=>v.hol!=="skip"):[];
+const through=j=>{const l=live(j);return l.length?fmtD(l[l.length-1].date):"nothing booked"};
+const vwin=(j,v)=>v.win||j.plan.win;
+const vAt=(j,v)=>fmtD(v.date)+", "+vwin(j,v);
+function each(j,p,disc,extra){const b=r2(p.rate*p.hours),t=r2(b-r2(b*disc)+sum(j.extras)+(extra||0));return r2(t+r2(t*.08))}
+const vprice=(j,v,hol)=>v.fixed!=null?v.fixed:each(j,j.plan,v.disc,(hol||v.hol)==="keep"?HOLFEE:0);
+const keepTxt=(j,v)=>usd(vprice(j,v,"keep"))+" if kept, "+(v.fixed!=null?"set by hand":"including a "+usd(HOLFEE)+" holiday charge before tax");
+const rhythm=p=>p.freq+(p.freq==="Every month"?" on the "+nth(p.dom):" on "+and(p.days.map(d=>DAYS[d])));
+const ends=p=>p.until?"Last visit on or before "+long(p.until):"Runs until cancelled";
+const planSt=p=>p.ended?"Ended":p.paused||p.pending?"Paused":"Active";
+const planTail=p=>p.ended?", ended":p.paused||p.pending?", paused":"";
+const asks=j=>live(j).filter(v=>v.hol==="pending");
+function nextTxt(j){const v=live(j)[0];if(!v)return "None booked";
+  return vAt(j,v)+j.plan.visits.filter(x=>x.hol==="skip"&&x.date<v.date).map(x=>"<small>"+fmtD(x.date)+" skipped for "+HOL[x.date]+"</small>").join("")+(v.hol==="pending"?"<small>"+HOL[v.date]+", needs an answer</small>":v.hol==="keep"?"<small>"+HOL[v.date]+", visit kept</small>":v.from?"<small>Moved from "+fmtD(v.from)+", "+HOL[v.from]+"</small>":"")}
+function similar(j){const k=JOBS.find(k=>k!==j&&k.cust===j.cust&&rep(k));return k?k.svc+", "+low(rhythm(k.plan))+", "+k.plan.win:j.other||""}
+function planRows(j,c){const p=j.plan,L=live(j),here=c.from==="this",k=here?0:Math.max(0,L.findIndex(v=>v.id===c.from)),base=here?j.date:L.length?L[k].date:j.date,mon=c.freq==="Every month";
+  const start=mon?base:plus(base,(c.day-dow(base)+7)%7),taken=p.visits.filter(v=>v.hol==="skip").map(v=>v.date).concat(L.slice(0,k).map(v=>v.date),here?[j.date]:[]);
+  const rule={freq:c.freq,days:[c.day],dom:+start.slice(8),until:p.until},ds=dates(rule,start,BOOKED*2+4).filter(d=>!taken.includes(d));
+  return {rule,start,rows:L.map((v,i)=>{const was=vprice(j,v);if(i<k)return {v,act:"before",to:v.date,was,now:was,nv:v,off:[]};
+    const d=ds[i-k];if(!d)return {v,act:"cut",was,off:[]};
+    const same=d===v.date,nv={id:v.id,fixed:v.fixed,date:d,disc:DISC[c.freq],hol:HOL[d]?same&&v.hol||"pending":"",by:same?v.by:undefined};if(same){nv.win=v.win;nv.from=v.from}
+    return {v,act:same?"same":"move",to:d,was,now:vprice(j,nv),nv,off:p.crew.filter(n=>rest(n,d))}})}}
+function planSum(R){const n=f=>R.rows.filter(f).length,m=n(r=>r.act==="move"),c=n(r=>r.act==="cut"),q=n(r=>r.nv&&r.act!=="before"&&r.nv.hol==="pending"),o=n(r=>r.act==="move"&&r.off.length),K=R.rows.filter(r=>r.now!=null&&Math.abs(r.now-r.was)>.004);
+  return {move:m,txt:[m+" moved",n(r=>r.act==="same"||r.act==="before")+" unchanged"].concat(c?c+" cancelled, after the plan ends":[],q?q+" on a holiday, needs an answer":[],o?o+" to reassign":[]).join(" · "),
+    price:K.length?pl(K.length,"visit")+" re-priced, "+(K.reduce((s,r)=>s+r.now-r.was,0)>0?"+":"")+usd(r2(K.reduce((s,r)=>s+r.now-r.was,0)))+" in total, tax included":"No visit changes price"}}
+function planMsg(j){const p=j.plan,L=p.last,T=[j.cust.split(" ")[0]+", your plan is now "+low(L.to)+". Your next visits:"],Q=[];
+  p.visits.forEach(v=>{const c=L.ch[v.id]||{};if(v.hol==="skip")return Q.push("No visit on "+fmtD(v.date)+", it is "+HOL[v.date]+".");
+    if(v.hol==="pending")return Q.push("Your visit on "+fmtD(v.date)+" falls on "+HOL[v.date]+" and is not confirmed yet. Tell us if you want to keep it ("+usd(vprice(j,v,"keep"))+" with the holiday charge) or skip it.");
+    const now=vprice(j,v);T.push("- "+vAt(j,v)+(c.from&&c.from!==v.date?" (was "+fmtD(c.from)+")":"")+(c.was!=null&&Math.abs(c.was-now)>.004?", now "+usd(now)+" instead of "+usd(c.was):""))});
+  L.cut.forEach(d=>Q.push("No visit on "+fmtD(d)+", it is after your plan ends."));
+  return T.concat(Q).join("\n")}
 
 function seed(j,st){
   const b=JSON.parse(JSON.stringify(BASE[j.id])),E=["draft","quote"].includes(st),C=b.cust,M="Maya Okafor",L="Leo Tran",H=[];
-  Object.assign(j,b,{state:st,date:TODAY,win:"9:30 to 10:30 AM",crew:[],lead:"",confirmed:!E&&st!=="unassigned",adjust:[],disc:b.plan?.1:0,extraMin:0,xreq:null,missed:null,fees:[],pays:[],tips:[],refunds:[],earlier:[],card:E?CARDS[2]:CARDS[0],tl:{},pins:[],
-    holiday:b.plan?{n:"Founders Day",date:"2027-03-25",st:"pending"}:null,clock:at(3,8,40),
+  Object.assign(j,b,{state:st,date:TODAY,win:"9:30 to 10:30 AM",crew:[],lead:"",confirmed:!E&&st!=="unassigned",adjust:[],disc:b.plan?DISC[b.plan.freq]:0,extraMin:0,xreq:null,missed:null,fees:[],pays:[],tips:[],refunds:[],earlier:[],card:E?CARDS[2]:CARDS[0],tl:{},pins:[],
+    clock:at(3,8,40),
     check:ROOMS.map(r=>({r:r[0],t:r[1].map(n=>({n,d:false}))})),photos:{Customer:E?0:2,Before:0,After:0,Checklist:0},issue:null,
     notes:[E?{x:"Asked us to use the side entrance.",by:ME,role:"Office",t:stamp(at(2,16,6))}:{x:"Please use the side entrance.",by:C,role:"Customer",t:stamp(at(0,9,12))}],thread:[]});
   const h=(d,hh,mm,title,who,role,c,o)=>H.push(Object.assign({t:at(d,hh,mm),title,who,role,c},o));
@@ -344,7 +409,8 @@ function seed(j,st){
     j.check.forEach(r=>r.t.forEach(t=>t.d=true));j.photos.After=5;j.photos.Checklist=1;
     j.issue={x:"Scratch on the hallway floor, there before the visit started.",by:M,st:"Open",photo:true};
     j.pays=[{a:T.total,card:CARDS[0],ref:0}];j.tips=[{a:20,card:CARDS[0]}]}
-  if(j.plan)Object.assign(j.plan,{crew:crewTxt(j),win:j.win,rate:j.rate,anchor:j.date});
+  if(j.plan){Object.assign(j.plan,{crew:j.crew.slice(),lead:j.lead,win:j.win,rate:j.rate,hours:j.hours,days:[dow(j.date)],dom:+j.date.slice(8),rule:"none",until:"",paused:false,ended:false,pending:null,last:null,fail:"",visits:[]});
+    if(!E){fill(j);if(j.id==="a")j.plan.visits[3].fixed=150}}
   j.hist=H.reverse().sort((x,y)=>y.t-x.t);
 }
 Object.values(BASE).forEach(b=>{const j={id:b.id};seed(j,b.init);JOBS.push(j)});
@@ -395,7 +461,7 @@ function moneyHtml(j){const m=calc(j),cx=j.state==="cancelled",status=payStatus(
   const L=(k,v,c)=>`<li${c?` class="${c}"`:""}><b>${k}</b><span>${v}</span></li>`,line=(n,min,tail)=>L(esc(n)+", "+(min?usd(PEOPLE.find(x=>x.n===n).pay)+" × "+dur(min):early(j)||["unassigned","upcoming","onway"].includes(j.state)?"no time yet":"no time recorded")+(tail||""),usd(payOf(n,min)));
   const pay=j.earlier.map(e=>[e.n,e.min,"<small>Earlier time on this job, "+fmtD(e.day)+"</small>"]).concat(j.crew.map(n=>[n,payMin(j,n),(j.tl[n]||{}).office!=null?"<small>Hours entered by the office</small>":""]));
   return `<div class="row"><span class="chip ${status[0]}" id="paychip">${status[1]}</span>${m.refunded&&m.left?`<span class="chip c-orange">Refunded ${usd(m.refunded)}</span>`:""}</div>
-  <ul class="facts mny">${L("Hourly rate, "+usd(j.rate)+" × "+hrs(j.hours),usd(m.base))}${j.extras.map(x=>L("Extra: "+esc(x.n),usd(x.a))).join("")}${j.adjust.map(x=>L("Added: "+esc(x.n),usd(x.a))).join("")}${j.extraMin?L("Extra time, "+j.extraMin+" min",usd(m.xt)):""}${m.disc?L("Repeating plan discount, 10%",usd(-m.disc)):""}${L("Tax, 8%",usd(m.tax))}${L("Total",usd(m.total),"tot")}${L("Paid",usd(m.paid))}${L("Tip",usd(m.tip))}${m.fees?L("Fees charged",usd(m.fees)):""}${L("Refunded",usd(-m.refunded))}${L("Net collected",usd(m.net),"tot")}</ul>
+  <ul class="facts mny">${L("Hourly rate, "+usd(j.rate)+" × "+hrs(j.hours),usd(m.base))}${j.extras.map(x=>L("Extra: "+esc(x.n),usd(x.a))).join("")}${j.adjust.map(x=>L("Added: "+esc(x.n),usd(x.a))).join("")}${j.extraMin?L("Extra time, "+j.extraMin+" min",usd(m.xt)):""}${m.disc?L("Repeating plan discount, "+Math.round(j.disc*100)+"%",usd(-m.disc)):""}${L("Tax, 8%",usd(m.tax))}${L("Total",usd(m.total),"tot")}${L("Paid",usd(m.paid))}${L("Tip",usd(m.tip))}${m.fees?L("Fees charged",usd(m.fees)):""}${L("Refunded",usd(-m.refunded))}${L("Net collected",usd(m.net),"tot")}</ul>
   <div class="row">${j.state==="done"&&m.bal?btn("chargebal","Charge "+usd(m.bal)+" balance","","pri"):""}${m.left?btn("refund",m.over?"Refund "+usd(m.over)+" due":"Refund","",m.over?"pri":""):""}${cx?"":btn("addprice","Add to price")+btn("rate","Change hourly rate")}${j.state==="done"?btn("tip","Add a tip"):""}${early(j)?"":btn("addfee","Add fee")}${btn("card","Change card")}</div>
   <p class="sub">Payment method</p><ul class="facts">${row("Pays with",esc(j.card))}</ul>
   <p class="sub">Fees</p>${j.fees.length?`<ul class="li">${j.fees.map((f,i)=>`<li><span class="g"><b>${esc(f.n)}, ${usd(f.a)}</b>${f.why?`<small>${esc(f.why)}</small>`:""}${f.card?`<small>${f.st} · ${esc(f.card)}</small>`:""}</span><span class="chip ${f.st==="Owed"?"c-warn":f.st==="Charged"?"c-ok":"c-clear"}">${f.st}</span>${f.st==="Owed"?btn("feecharge","Charge fee",i,"s")+btn("feevoid","Void fee",i,"s"):f.st==="Charged"?btn("feerefund","Refund fee",i,"s"):""}</li>`).join("")}</ul>`:`<p class="hint">No fees on this job.</p>`}
@@ -409,16 +475,38 @@ function crewHtml(j){if(!j.crew.length)return `<p class="hint">Nobody is assigne
   return `<ul class="li">${j.crew.map((n,i)=>`<li><span class="g"><b>${esc(n)}</b><small>${usd(PEOPLE.find(x=>x.n===n).pay)} an hour</small></span>${n===j.lead?`<span class="chip c-way">Lead</span>`:""}${over?btn("hours",(j.tl[n]||{}).in||(j.tl[n]||{}).office!=null?"Correct hours":"Enter hours",i,"s"):""}</li>`).join("")}</ul>
   <p class="sub">Time log</p><div class="tw-x"><table class="tl"><thead><tr><th></th>${j.crew.map(n=>`<th scope="col">${esc(n.split(" ")[0])}</th>`).join("")}</tr></thead><tbody>${K.map(k=>`<tr><th scope="row">${k[0]}</th>${j.crew.map(n=>`<td>${k[1](j.tl[n]||{},n)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
 
+function planHtml(j){const p=j.plan,sm=similar(j);
+  if(!p)return ["cancelled","missed"].includes(j.state)?`<p class="hint">This job happens once. A ${ST[j.state][0].toLowerCase()} job cannot be made repeating.</p>`:`<p class="hint">This job happens once. Make it repeat and the later visits are booked for you.</p>${sm?`<p class="hint w-t">${esc(j.cust)} already has a repeating plan: ${esc(sm)}.</p>`:""}<div class="row">${btn("plansetup","Set up a repeating plan")}</div>`;
+  const price=usd(each(j,p,DISC[p.freq]));
+  if(early(j))return `<ul class="facts">${row("Repeats",rhythm(p))}${row("Ends",ends(p))}${row("Each visit",price+"<small>Tax included</small>")}</ul><p class="hint">Later visits are booked when this ${j.state} becomes a booking.</p><div class="row">${btn("plansetup","Change the setup")}${btn("planoff","Make it one time")}</div>`;
+  const st=planSt(p),q=p.pending,L=p.last,late=q&&j.clock-q.t>18e5,V=p.visits;
+  const li=v=>{const day=fmtD(v.date),h=HOL[v.date],off=p.crew.filter(n=>rest(n,v.date)),skip=v.hol==="skip",ask=v.hol==="pending";
+    return `<li><span class="g"><b class="${skip?"gone-v":""}">${vAt(j,v)}</b><small>${h?h+". ":""}${ask?keepTxt(j,v):skip?"Skipped by "+esc(v.by):usd(vprice(j,v))+(v.fixed!=null?", price set by hand":"")+(v.hol==="keep"?", kept by "+esc(v.by):"")}</small>${v.from?`<small>Moved from ${fmtD(v.from)}, ${HOL[v.from]}</small>`:""}${off.length&&!skip?`<small class="w-t">${esc(and(off))} does not work ${DAYS[dow(v.date)]}s, needs reassigning</small>`:""}</span>${ask?`<span class="chip c-warn">Needs an answer</span>${btn("holkeep",`Keep<span class="sr"> the ${day} visit</span>`,v.id,"s")}${btn("holskip",`Skip<span class="sr"> the ${day} visit</span>`,v.id,"s")}`:`<span class="chip ${skip?"c-clear":"c-ok"}">${skip?"Skipped":v.hol==="keep"?"Kept":"Booked"}</span>`}</li>`};
+  return `<div class="row"><span class="chip ${st==="Active"?"c-ok":st==="Paused"?"c-warn":"c-clear"}" id="planchip">${st}</span>${q?'<span class="chip c-orange">Change pending</span>':""}<span>Booked through <b id="through">${through(j)}</b></span></div>
+  ${q?`<div class="warnbox" role="status"><b>${late?"This change is taking too long":"Plan change pending"}</b><span>To ${esc(low(rhythm(q.rule)))}. ${late?"It was confirmed more than 30 minutes ago and has not been applied. Cancel it and try again.":"It applies within about 5 minutes. The plan is paused until then, so no visit is added halfway."}</span><div class="row">${btn("plancancel","Cancel pending change")}</div></div>
+  <div class="pv" style="margin:0"><span>Proposal preview: what happens next</span><div class="row">${btn("planapply","It is applied","","s")}${btn("planfail","It is refused","","s")}${late?"":btn("planlate","30 minutes pass","","s")}</div></div>`:""}
+  ${p.fail&&!q?`<div class="warnbox" role="alert"><b>The last plan change was not applied</b><span>${esc(p.fail)} The plan and its visits are as they were.</span></div>`:""}
+  <ul class="facts">${row("Repeats",rhythm(p)+"<small>"+esc(p.win)+"</small>")}${row("Ends",p.ended?"Ended, no new visits":ends(p))}${row("Next visit",nextTxt(j))}${row("Later visits",esc(crewTxt(p))+"<small>"+usd(p.rate)+" an hour, "+hrs(p.hours)+"</small>")}${row("Each visit",price+"<small>Tax included, "+Math.round(DISC[p.freq]*100)+"% plan discount</small>")}</ul>
+  ${p.ended?"":`<div class="row">${q?"":(live(j).length?btn("planchange","Change plan")+btn("plantime","Change time"):"")+btn("planpause",p.paused?"Resume plan":"Pause plan")+btn("planend","End plan")}</div>`}
+  <p class="hint">${p.ended?"No new visits are added. "+(live(j).length?pl(live(j).length,"visit")+" already booked "+(live(j).length===1?"stays":"stay")+" on the calendar.":"No later visits are booked."):p.paused?"Paused. No new visits are added, and the ones already booked stay.":"Ending or pausing stops new visits. The ones already booked stay."}</p>
+  <p class="sub">Next visits</p>${V.length?`<ul class="li" id="visits">${V.map(li).join("")}</ul>`:'<p class="hint">No later visits are booked.</p>'}
+  ${L&&!q?`<p class="sub">${p.fail?"Earlier plan change":"Last plan change"}</p><div class="sumbox"><b>${esc(L.from)} to ${esc(L.to)}</b><span>${stamp(L.t)} · ${L.sum}</span><span>${L.price}.</span></div>
+  ${L.off.length?`<p class="sub">Crew to reassign</p><ul class="li">${L.off.map(x=>`<li><span class="g"><b>${fmtD(x.d)}</b><small class="w-t">${esc(and(x.n))} taken off, does not work ${DAYS[dow(x.d)]}s</small></span></li>`).join("")}</ul>`:""}
+  ${L.moved.length?`<p class="sub">Dates to tell the crew about</p><ul class="li">${L.moved.map(x=>`<li><span class="g"><span>${fmtD(x.a)} → <b>${fmtD(x.b)}</b></span><small>${esc(and(x.n))||"Nobody assigned"}</small></span></li>`).join("")}</ul>`:""}
+  ${L.kept.length?`<p class="hint w-t">Kept the old price, set by hand: ${L.kept.map(fmtD).join(", ")}.</p>`:""}
+  <label class="field">Message for the customer<textarea class="input msgbox" id="planmsg" readonly>${esc(planMsg(j))}</textarea></label><p class="hint">Nothing was sent. Copy it into a text or email.</p><div class="row">${btn("plancopy","Copy message")}</div>`:""}`}
+
 function body(j){const done=j.check.filter(r=>r.t.every(t=>t.d)).length,ph=Object.values(j.photos).reduce((a,b)=>a+b,0);
   let need="";
   if(j.xreq&&j.xreq.st==="pending")need+=`<div class="need"><b>${esc(j.xreq.by)} asks for ${j.xreq.min} more minutes</b><span>${esc(j.xreq.note)} Adds ${usd(j.xreq.min/60*j.rate)} before tax.</span><div>${btn("xok","Approve "+j.xreq.min+" minutes","","pri")}${btn("xno","Decline")}</div></div>`;
   if(j.missed&&j.missed.st==="pending"){const A=waited(j),N=j.crew.filter(n=>!A.includes(n)&&(j.tl[n]||{}).office==null),O=j.crew.filter(n=>(j.tl[n]||{}).office!=null);
     need+=`<div class="need"><b>Missed visit needs a review</b><span>${A.length?`${esc(names(A))} arrived at ${tm(j.tl[A[0]].arr)} and waited ${j.missed.min} minutes. Nobody answered.`:""}${O.length?` Hours for ${esc(names(O))} were entered by the office.`:""}${N.length?` No recorded arrival for ${esc(names(N))}, so there is no pay to approve. Enter hours with a reason under Crew if they were there.`:""}</span><div>${A.length?btn("mhours",`Approve ${j.missed.min} min for ${esc(names(A))}`,"","pri"):""}${btn("mnoshow","Approve as customer no-show")}${btn("mreject","Reject")}</div></div>`}
-  if(holOn(j)&&j.holiday.st==="pending")need+=`<div class="need"><b>The next visit falls on ${j.holiday.n}</b><span>${fmtD(nextDate(j))}, ${j.plan.win}. Should it go ahead?</span><div>${btn("holkeep","Keep the visit")}${btn("holskip","Skip it")}${btn("holmove","Reschedule it")}</div></div>`;
+  if(!early(j)&&asks(j).length){const v=asks(j)[0];need+=`<div class="need"><b>${v===live(j)[0]?"The next":"A later"} visit falls on ${HOL[v.date]}</b><span>${vAt(j,v)}. Should it go ahead? ${keepTxt(j,v)}.</span><div>${btn("holkeep","Keep the visit")}${btn("holskip","Skip it")}${btn("holmove","Reschedule it")}</div></div>`}
   return need+
+  sec("plan","Repeating plan",j.plan?esc(j.plan.freq)+(early(j)?", starts when booked":", "+planSt(j.plan).toLowerCase()):"One time",planHtml(j))+
   sec("hist","History",`<span id="hcount">${j.hist.length}</span> entries`,histHtml(j))+
   sec("money","Money",calc(j).paid||j.state!=="cancelled"?usd(calc(j).total):"Not charged",moneyHtml(j))+
-  sec("about","About this job",when(j),`<ul class="facts">${row("When",when(j))}${row("Length",hrs(j.hours+j.extraMin/60))}${row("Service",esc(j.svc))}${row("Booking",early(j)?ST[j.state][0]:j.confirmed?"Confirmed":"Not confirmed yet")}${row("Repeats",j.plan?esc(j.plan.freq)+(j.plan.ended?", ended":j.plan.paused?", paused":""):"One time")}${rep(j)?row("Next visit",nextTxt(j))+row("Later visits",esc(j.plan.crew)+"<small>"+esc(j.plan.win)+", "+usd(j.plan.rate)+" an hour</small>"):""}${row("Address",esc(j.addr+(j.unit?", "+j.unit:"")+", "+j.city))}${row("Customer",esc(j.cust)+"<small>"+esc(j.email)+"</small>")}${row("Phone",`<a class="lk" href="tel:${j.phone.replace(/\D/g,"")}">${esc(j.phone)}</a>`)}${row("Pets",esc(j.pets))}${j.missed&&j.missed.st!=="pending"?row("Missed review",{hours:"Hours approved",noshow:"Customer no-show",rejected:"Rejected"}[j.missed.st]):""}${j.xreq&&j.xreq.st!=="pending"?row("Extra time",j.xreq.min+" min "+j.xreq.st):""}</ul>`)+
+  sec("about","About this job",when(j),`<ul class="facts">${row("When",when(j))}${row("Length",hrs(j.hours+j.extraMin/60))}${row("Service",esc(j.svc))}${row("Booking",early(j)?ST[j.state][0]:j.confirmed?"Confirmed":"Not confirmed yet")}${row("Repeats",j.plan?esc(j.plan.freq)+planTail(j.plan):"One time")}${row("Address",esc(j.addr+(j.unit?", "+j.unit:"")+", "+j.city))}${row("Customer",esc(j.cust)+"<small>"+esc(j.email)+"</small>")}${row("Phone",`<a class="lk" href="tel:${j.phone.replace(/\D/g,"")}">${esc(j.phone)}</a>`)}${row("Pets",esc(j.pets))}${j.missed&&j.missed.st!=="pending"?row("Missed review",{hours:"Hours approved",noshow:"Customer no-show",rejected:"Rejected"}[j.missed.st]):""}${j.xreq&&j.xreq.st!=="pending"?row("Extra time",j.xreq.min+" min "+j.xreq.st):""}</ul>`)+
   sec("crew","Crew",esc(crewTxt(j)),crewHtml(j))+
   sec("check","Checklist",done+" of "+j.check.length+" rooms finished",j.check.map((r,ri)=>`<div class="rm"><b>${r.r}</b>${r.t.map((t,ti)=>`<label class="opt"><input type="checkbox" class="check" data-a="check" data-i="${ri}.${ti}"${t.d?" checked":""}> ${t.n}</label>`).join("")}</div>`).join(""))+
   sec("photos","Photos",ph+" photos",Object.keys(j.photos).map(g=>`<div class="row" style="justify-content:space-between"><b>${g}, ${j.photos[g]}</b>${btn("photo","Add "+g.toLowerCase()+" photo",g,"s")}</div><div class="ph">${j.photos[g]?Array.from({length:j.photos[g]},(_,i)=>`<span>${g} ${i+1}</span>`).join(""):`<span>None yet</span>`}</div>`).join("")+`<p class="hint">Placeholders. Real photos come from the customer and the crew.</p>`)+
@@ -433,7 +521,7 @@ function render(){
   if(!cur||!drw.open)return;
   const j=cur,y=drw.scrollTop,A=acts(j),w=why(j),tv=(document.getElementById("toast")||{}).innerHTML||"";
   drw.innerHTML=`<div class="dbar"><span class="prop">Proposal</span><button type="button" class="x" data-a="close" aria-label="Close">×</button></div>
-  <div class="dh"><div class="dt" id="dt" tabindex="-1">${esc(j.svc)}</div><div class="dm">${esc(j.cust)} · ${when(j)}</div><div class="chips">${chipsHtml(j,"stchip")}<span class="chip c-outline">${j.plan?"Repeating, "+esc(j.plan.freq.toLowerCase())+(j.plan.ended?", ended":j.plan.paused?", paused":""):"One time"}</span></div></div>
+  <div class="dh"><div class="dt" id="dt" tabindex="-1">${esc(j.svc)}</div><div class="dm">${esc(j.cust)} · ${when(j)}</div><div class="chips">${chipsHtml(j,"stchip")}<span class="chip c-outline">${j.plan?"Repeating, "+esc(j.plan.freq.toLowerCase())+planTail(j.plan):"One time"}</span></div></div>
   <div class="pv"><span>Proposal preview: show this job as</span><div class="tabs" role="group" aria-label="Job state">${Object.keys(ST).map(k=>`<button type="button" class="sg${j.state===k?" on":""}" aria-pressed="${j.state===k}" data-a="state" data-i="${k}">${ST[k][0]}</button>`).join("")}</div></div>
   <div class="acts">${A.map((a,i)=>btn(a[0],a[1],"","lg"+(i?"":" pri"))).join("")}</div>
   <div class="why">${w?`<span>${w}</span>`:""}</div>
@@ -444,9 +532,9 @@ function render(){
 let tT;function toast(t,m){render();const el=document.getElementById("toast");if(!el)return;el.innerHTML=`<b>${esc(t)}</b><span>${esc(m||"Added to History.")}</span>`;clearTimeout(tT);tT=setTimeout(()=>{const e=document.getElementById("toast");if(e)e.innerHTML=""},5000)}
 
 const dlg=document.createElement("dialog");dlg.className="ask";dlg.setAttribute("aria-labelledby","dlg-t");drw.after(dlg);dlg.addEventListener("click",e=>{if(e.target.closest("[value=no]"))dlg.close("no")});
-function ask(t,html,ok,fn,danger){
+function ask(t,html,ok,fn,danger,back){
   dlg.innerHTML=`<form method="dialog" class="dialog"><h3 id="dlg-t">${t}</h3>${html}<div class="dialog-f"><button type="button" class="btn lg" value="no">Back</button><button class="btn lg ${danger?"dgr":"pri"}" value="ok">${ok}</button></div></form>`;
-  dlg.returnValue="";dlg.onclose=()=>{if(dlg.returnValue==="ok")fn(new FormData(dlg.firstChild));else render()};dlg.showModal()}
+  dlg.returnValue="";dlg.onclose=()=>{if(dlg.returnValue==="ok")fn(new FormData(dlg.firstChild));else if(back&&dlg.returnValue==="no")back();else render()};dlg.showModal()}
 const scopeHtml=(j,whole)=>rep(j)?`<fieldset><legend>This job repeats. Apply to</legend><label class="opt"><input type="radio" class="radio" name="scope" value="This visit only" checked> This visit</label><label class="opt"><input type="radio" class="radio" name="scope" value="This and later visits"> This and later</label>${whole?`<label class="opt"><input type="radio" class="radio" name="scope" value="The whole arrangement"> The whole arrangement<small>Every visit, past ones stay in the record</small></label>`:""}</fieldset>`:"";
 const sel=(name,list,v)=>`<select class="input" name="${name}">${list.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("")}</select>`;
 const tell=`<label class="opt"><input type="checkbox" class="check" name="tell" checked> Tell the customer</label>`;
@@ -455,27 +543,30 @@ const nothing=()=>toast("Nothing changed","The job is as it was.");
 const toUpcoming=j=>{if(["onway","onsite","missed","unassigned"].includes(j.state)&&(j.state!=="unassigned"||j.crew.length))setState(j,"upcoming")};
 function laterOnly(j){const d=dlg.querySelector("[name=date]"),w=dlg.querySelector("[name=win]"),v=()=>w.setCustomValidity(d.value&&startOf(d.value,w.value)<=j.clock?"That time has passed. It is now "+stamp(j.clock)+".":"");dlg.firstChild.addEventListener("input",v);v()}
 
+const reday=(D,a,b)=>D.includes(a)?[...new Set(D.map(x=>x===a?b:x))].sort():[b];
+function begin(j){if(!j.plan)return;fill(j);sys(j,"Repeating visits booked",["edits"],pl(live(j).length,"later visit")+", booked through "+through(j)+".")}
+const optn=(v,t,on)=>`<option value="${v}"${on?" selected":""}>${t}</option>`;
 const ACT={
   close(){drw.close()},
   filt(j,i){filt=i;render()},
   state(j,i){seed(j,i);filt="all";toast("Showing this job as "+ST[i][0],"Sample history reset for this state. The visit is on "+fmtD(j.date)+".")},
-  confirm(j){const q=j.state==="quote";j.confirmed=true;add(j,q?"Quote accepted, booking confirmed":"Booking confirmed",["edits"],{from:q?"Quote":"Pending",to:"Confirmed"});if(q)j.state=j.crew.length?"upcoming":"unassigned";
+  confirm(j){const q=j.state==="quote";j.confirmed=true;add(j,q?"Quote accepted, booking confirmed":"Booking confirmed",["edits"],{from:q?"Quote":"Pending",to:"Confirmed"});if(q){j.state=j.crew.length?"upcoming":"unassigned";begin(j)}
     sys(j,"Booking confirmation sent",["msg"],"Email to the customer · Sent");toast("Confirmed",q&&!j.crew.length?"Now assign a crew.":"")},
   continue(j){const q=j.state==="quote",o=(v,t,s,c)=>`<label class="opt"><input type="radio" class="radio" name="next" value="${v}"${c?" checked":""}> <span>${t}<small>${s}</small></span></label>`;
     ask("Continue draft",`<div class="g2"><label class="field">Service${sel("svc",SVCS,j.svc)}</label><label class="field">Length in hours<input class="input" type="number" name="hours" min="1" max="12" step="0.5" value="${j.hours}" required></label></div><div class="g2"><label class="field">Date<input class="input" type="date" name="date" value="${j.date}" min="${TODAY}" required></label><label class="field">Arrival window${sel("win",WINS,j.win)}</label></div><fieldset><legend>Then</legend>${o("place","Place the booking","It still needs to be confirmed",true)}${q?o("save","Send the quote again","The customer gets the new details"):o("quote","Send as a quote","The customer decides")+o("save","Keep as a draft","Nothing is sent")}</fieldset>`,"Continue",fd=>{
-      const nx=fd.get("next"),w0=when(j),v={svc:fd.get("svc"),hours:+fd.get("hours")};let n=0;
+      const nx=fd.get("next"),w0=when(j),d0=j.date,v={svc:fd.get("svc"),hours:+fd.get("hours")};let n=0;
       const log=(t,from,to)=>add(j,t,["edits"],{from,to,same:n++>0});
       priced(j,()=>{if(v.svc!==j.svc){log("Service changed",j.svc,v.svc);j.svc=v.svc}if(v.hours!==j.hours){log("Length changed",hrs(j.hours),hrs(v.hours));j.hours=v.hours}
         j.date=fd.get("date");j.win=fd.get("win");if(when(j)!==w0)log("Date and time changed",w0,when(j))},{same:true,note:"New length."});
-      if(j.plan)Object.assign(j.plan,{anchor:j.date,win:j.win});
-      if(nx==="place"){add(j,"Booking placed",["edits"],{from:ST[j.state][0],to:"Pending",same:n>0});j.state=j.crew.length?"upcoming":"unassigned";sys(j,"Booking request email sent",["msg"],"Email to the customer · Sent");return toast("Booking placed","It still needs to be confirmed.")}
+      dropOff(j);if(j.plan){const p=j.plan,a=dow(d0),b=dow(j.date);Object.assign(p,{win:j.win,hours:j.hours,dom:+j.date.slice(8)});if(a!==b)p.days=reday(p.days,a,b)}
+      if(nx==="place"){add(j,"Booking placed",["edits"],{from:ST[j.state][0],to:"Pending",same:n>0});j.state=j.crew.length?"upcoming":"unassigned";begin(j);sys(j,"Booking request email sent",["msg"],"Email to the customer · Sent");return toast("Booking placed","It still needs to be confirmed.")}
       if(nx==="quote")setState(j,"quote","Quote created",["edits","money"]);
       else if(!n&&!q)return nothing();
       if(q&&!n)j.clock=new Date(j.clock.getTime()+60000);
       if(j.state==="quote")sys(j,"Quote sent",["msg"],"Email to the customer · "+usd(calc(j).total)+" · Sent");
       toast(j.state==="quote"?"Quote sent":"Draft saved")});laterOnly(j)},
   crew(j){
-    ask(j.crew.length?"Change the crew":"Assign crew",`<p>${esc(j.svc)}, ${when(j)}</p>${scopeHtml(j)}<div class="rm">${PEOPLE.map(p=>p.off?`<div class="pick off"><span><b>${p.n}</b><small>${p.off}. Cannot be assigned.</small></span><span class="chip c-clear">Unavailable</span></div>`:`<div class="pick"><label class="opt"><input type="checkbox" class="check" name="crew" value="${p.n}"${j.crew.includes(p.n)?" checked":""}><span>${p.n}<small>Free · ${p.away} min away</small></span></label><label class="opt l"><input type="radio" class="radio" name="lead" value="${p.n}"${j.lead===p.n?" checked":""}> Lead</label></div>`).join("")}</div><p class="hint">People on a day off or on leave are never assignable. There is no override.</p>`,j.crew.length?"Save crew":"Assign crew",fd=>{
+    ask(j.crew.length?"Change the crew":"Assign crew",`<p>${esc(j.svc)}, ${when(j)}</p>${scopeHtml(j)}<div class="rm">${PEOPLE.map(p=>offTxt(p,j.date)?`<div class="pick off"><span><b>${p.n}</b><small>${offTxt(p,j.date)}. Cannot be assigned.</small></span><span class="chip c-clear">Unavailable</span></div>`:`<div class="pick"><label class="opt"><input type="checkbox" class="check" name="crew" value="${p.n}"${j.crew.includes(p.n)?" checked":""}><span>${p.n}<small>Free · ${p.away} min away</small></span></label><label class="opt l"><input type="radio" class="radio" name="lead" value="${p.n}"${j.lead===p.n?" checked":""}> Lead</label></div>`).join("")}</div><p class="hint">People on a day off or on leave are never assignable. There is no override.</p>`,j.crew.length?"Save crew":"Assign crew",fd=>{
       const old=crewTxt(j),c=fd.getAll("crew"),lead=c.includes(fd.get("lead"))?fd.get("lead"):c[0],gone=j.crew.filter(n=>!c.includes(n));
       if(c.join()===j.crew.join()&&lead===j.lead)return nothing();
       j.crew=c;j.lead=lead;
@@ -483,15 +574,15 @@ const ACT={
       leaveVisit(j,gone,j.date);
       if(j.state==="unassigned")toUpcoming(j);
       if(["onsite","onway"].includes(j.state)){const has=k=>c.some(n=>(j.tl[n]||{})[k]);setState(j,j.state==="onsite"&&has("in")?"onsite":has("way")?"onway":"upcoming")}
-      if(j.plan&&(later(fd)||early(j)))j.plan.crew=crewTxt(j);
+      if(j.plan&&(later(fd)||early(j)))Object.assign(j.plan,{crew:j.crew.slice(),lead:j.lead});
       if(!early(j))sys(j,"Crew told about the change",["msg"],"App notice to "+names(c.concat(gone))+" · Sent");
       toast("Crew is now "+crewTxt(j))});
     const cb=[...dlg.querySelectorAll("[name=crew]")],v=()=>cb[0].setCustomValidity(cb.some(x=>x.checked)?"":"Pick at least one person.");dlg.firstChild.addEventListener("change",v);v()},
   resched(j){const fee=inside24(j),fw=feeFor(j,"Moved"),b=["onway","onsite","missed"].includes(j.state);
     ask("Reschedule",`${scopeHtml(j)}<div class="g2"><label class="field">Date<input class="input" type="date" name="date" value="${j.date}" min="${TODAY}" required></label><label class="field">Arrival window${sel("win",WINS,j.win)}</label></div>${fee?`<fieldset><legend>Reschedule fee, $25.00</legend><p class="hint">${feeWhy(j)}</p><label class="opt"><input type="radio" class="radio" name="fee" value="waive" checked> Waive the fee</label><label class="opt"><input type="radio" class="radio" name="fee" value="charge"> Charge the fee</label></fieldset>`:`<p class="hint">${feeWhy(j)} No reschedule fee.</p>`}${b?`<p>The job returns to Upcoming and the crew is told. Clock times, arrival, checklist and open requests from the earlier visit stay in History only. Time already worked is still paid.${j.missed&&j.missed.st==="pending"?" The missed-visit review closes without crew pay, so answer it first if the crew should be paid for waiting.":""}</p>`:""}${tell}`,"Reschedule",fd=>{
       const d=fd.get("date"),w=fd.get("win"),day=j.date;if(d===j.date&&w===j.win)return nothing();
-      const old=when(j);j.date=d;j.win=w;add(j,"Rescheduled",["edits"],{from:old,to:when(j),note:fd.get("scope")||""});clearVisit(j,day);toUpcoming(j);
-      if(later(fd))Object.assign(j.plan,{win:w,anchor:d});
+      const old=when(j);j.date=d;j.win=w;add(j,"Rescheduled",["edits"],{from:old,to:when(j),note:fd.get("scope")||""});clearVisit(j,day);toUpcoming(j);dropOff(j);
+      if(later(fd)){const p=j.plan;Object.assign(p,{win:w,dom:+d.slice(8),days:reday(p.days,dow(day),dow(d))});fill(j);sys(j,"Later visits moved",["edits"],pl(live(j).length,"later visit")+", booked through "+through(j)+".")}
       if(fd.get("fee")==="charge"){j.fees.push({n:"Reschedule fee",a:25,st:"Owed",why:fw});add(j,"Reschedule fee added",["money"],{to:"$25.00 owed",same:true})}
       else if(fee)add(j,"Reschedule fee waived",["money"],{from:"$25.00",to:"$0.00",same:true});
       if(fd.get("tell"))sys(j,"New time sent",["msg"],"Text and email to the customer · Sent");
@@ -500,14 +591,14 @@ const ACT={
   edit(j,i){
     ask(i==="access"?"Edit access":"Edit job",`${scopeHtml(j)}${i==="access"?"":`<div class="g2"><label class="field">Service${sel("svc",SVCS,j.svc)}</label><label class="field">Length in hours<input class="input" type="number" name="hours" min="1" max="12" step="0.5" value="${j.hours}" required></label></div><div class="g2"><label class="field">Address<input class="input" name="addr" value="${esc(j.addr)}" required></label><label class="field">Unit<input class="input" name="unit" value="${esc(j.unit)}"></label></div><label class="field">Customer phone<input class="input" name="phone" value="${esc(j.phone)}" required pattern="[0-9 +\\(\\)\\-]{10,}" title="Phone number needs 10 digits, like (555) 010-0100"></label><label class="field">Pets<input class="input" name="pets" value="${esc(j.pets)}"></label>`}<label class="field">How we get in${sel("how",HOWS,j.how)}</label><label class="field">Access details<input class="input" name="code" value="${esc(j.code)}"></label>`,"Save changes",fd=>{
       const F=[["svc","Service"],["hours","Length",hrs],["addr","Address"],["unit","Unit"],["phone","Customer phone"],["pets","Pets"],["how","How we get in"],["code","Access details"]];let n=0;
-      priced(j,()=>F.forEach(([k,l,f=x=>x])=>{if(!fd.has(k))return;let v=fd.get(k).trim();if(k==="hours")v=+v;if(v===j[k])return;add(j,l+" changed",["edits"],{from:f(j[k])||"None",to:f(v)||"None",note:fd.get("scope")||"",same:n>0});j[k]=v;n++}),{same:true,note:"New length."});
+      priced(j,()=>F.forEach(([k,l,f=x=>x])=>{if(!fd.has(k))return;let v=fd.get(k).trim();if(k==="hours")v=+v;if(v===j[k])return;add(j,l+" changed",["edits"],{from:f(j[k])||"None",to:f(v)||"None",note:fd.get("scope")||"",same:n>0});j[k]=v;if(k==="hours"&&j.plan&&(later(fd)||early(j)))j.plan.hours=v;n++}),{same:true,note:"New length."});
       n?toast("Saved "+n+(n===1?" change":" changes")):nothing()})},
   cancel(j){const E=early(j),fw=feeFor(j,"Cancelled"),fee=!E&&inside24(j)?50:0,m=calc(j),wk=j.crew.filter(n=>payMin(j,n));
     ask("Cancel this job",`${scopeHtml(j,true)}<label class="field">Reason${sel("why",["Customer asked to cancel","Customer is travelling","No crew available","Weather","Booked by mistake"])}</label><label class="opt"><input type="checkbox" class="check" name="behalf"> The customer asked for this</label>${fee?`<fieldset><legend>Cancellation fee, ${usd(fee)}</legend><p class="hint">${feeWhy(j)}</p><label class="opt"><input type="radio" class="radio" name="fee" value="charge" checked> Add the fee</label><label class="opt"><input type="radio" class="radio" name="fee" value="waive"> Waive the fee</label></fieldset>`:`<p class="hint">${E?"It was never booked.":feeWhy(j)} No cancellation fee.</p>`}<p class="hint">${m.left?"Refund: "+usd(m.left)+" was paid and can be refunded under Money.":"Refund: nothing has been charged, so there is nothing to refund."}${wk.length?" The crew is paid for the time worked until you cancel. So far: "+wk.map(n=>esc(n)+" "+dur(payMin(j,n))).join(", ")+".":""}</p>${E?"":tell}`,"Cancel job",fd=>{
       const sc=fd.get("scope")||(E&&j.plan?"The whole arrangement":"");
       add(j,"Job cancelled",["edits"],{role:"Office"+(fd.get("behalf")?", on behalf of the customer":""),from:ST[j.state][0],to:"Cancelled",note:"Reason: "+fd.get("why")+"."+(sc?" "+sc+".":"")});j.state="cancelled";
       clockOut(j,j.crew);dropAsk(j,"The job was cancelled.");
-      if(sc&&sc!=="This visit only"&&!j.plan.ended){j.plan.ended=true;add(j,"Repeating plan ended",["edits"],{from:j.plan.freq,to:"Ended",note:sc,same:true})}
+      if(sc&&sc!=="This visit only"&&!j.plan.ended){const n=live(j).length;Object.assign(j.plan,{ended:true,pending:null,last:null,fail:"",visits:[]});add(j,"Repeating plan ended",["edits"],{from:j.plan.freq,to:"Ended",note:sc+(n?". "+pl(n,"later visit")+" cancelled.":""),same:true})}
       if(fee&&fd.get("fee")==="charge"){j.fees.push({n:"Cancellation fee",a:fee,st:"Owed",why:fw});add(j,"Cancellation fee added",["money"],{to:usd(fee)+" owed",same:true})}
       else if(fee)add(j,"Cancellation fee waived",["money"],{from:usd(fee),to:"$0.00",same:true});
       if(fd.get("tell"))sys(j,"Cancellation sent",["msg"],"Text and email to the customer · Sent");
@@ -528,17 +619,59 @@ const ACT={
       const k={id};seed(k,"unassigned");add(j,"Duplicated",["edits"],{});
       Object.assign(k,{confirmed:true,date:fd.get("date"),crew:j.crew.slice(),lead:j.lead,win:j.win,card:j.card,notes:j.notes.slice(),state:j.crew.length?"upcoming":"unassigned",clock:j.clock,
         hist:[{t:j.clock,title:"Created as a copy",c:["edits"],who:ME,role:"Office",note:"Copy of the "+fmtD(j.date)+" visit."}]});
-      b.init=k.state;JOBS.push(k);
+      dropOff(k);b.init=k.state;JOBS.push(k);
       Object.assign(j.hist[0],{to:when(k),note:"New one-time job, "+ST[k.state][0].toLowerCase()+"."});toast("Duplicated to "+fmtD(k.date),"The copy is on the page behind this drawer.")})},
-  plan(j){const past=j.state==="done";
-    if(!j.plan)return ask("Make it repeat",`<label class="field">How often${sel("freq",FREQ,"Every 2 weeks")}</label><p class="hint">Repeating visits get 10% off the hourly price. ${past?"This visit is finished, so its price stays the same and the discount starts with the next one.":"The discount includes this visit."} Later visits keep this crew and arrival window.</p>`,"Make it repeat",fd=>{
-      priced(j,()=>{j.plan={freq:fd.get("freq"),paused:false,ended:false,crew:crewTxt(j),win:j.win,rate:j.rate,anchor:j.date};if(!past)j.disc=.1;add(j,"Made repeating",["edits"],{from:"One time",to:j.plan.freq,note:past?"Discount starts with the next visit.":""})},{same:true,note:"Repeating plan discount."});toast("Now repeats "+j.plan.freq.toLowerCase())});
-    const p=j.plan;
-    ask("Repeating plan",`<p>${esc(p.freq)}${p.paused?", paused":""}. Later visits: ${esc(p.crew)}, ${esc(p.win)}.</p><fieldset><legend>What to change</legend><label class="opt"><input type="radio" class="radio" name="what" value="freq" checked> Change how often</label>${sel("freq",FREQ.filter(f=>f!==p.freq))}<label class="opt"><input type="radio" class="radio" name="what" value="pause"> ${p.paused?"Resume the plan":"Pause the plan"}</label><label class="opt"><input type="radio" class="radio" name="what" value="end"> End the plan</label></fieldset><fieldset><legend>Starting from</legend><label class="opt"><input type="radio" class="radio" name="from" value="From this visit" checked> This visit</label><label class="opt"><input type="radio" class="radio" name="from" value="The whole plan"> The whole plan</label></fieldset>`,"Save plan",fd=>{
-      const w=fd.get("what"),note=fd.get("from");
-      if(w==="freq"){const o=p.freq;p.freq=fd.get("freq");add(j,"Repeating plan changed",["edits"],{from:o,to:p.freq,note});toast("Now repeats "+p.freq.toLowerCase())}
-      else if(w==="pause"){p.paused=!p.paused;add(j,p.paused?"Repeating plan paused":"Repeating plan resumed",["edits"],{from:p.paused?"Active":"Paused",to:p.paused?"Paused":"Active",note});toast(p.paused?"Plan paused":"Plan resumed")}
-      else{p.ended=true;add(j,"Repeating plan ended",["edits"],{from:p.freq,to:"Ended",note});toast("Plan ended")}})},
+  plan(j){if(!j.plan||early(j))return ACT.plansetup(j);focusKey=null;open.plan=true;render();const d=drw.querySelector("[data-s=plan]");d.scrollIntoView({block:"start"});d.firstChild.focus({preventScroll:true})},
+  plansetup(j){const E=early(j),o=j.plan,past=j.state==="done",sm=similar(j),D=o?o.days:[dow(j.date)],eo=(v,t,c)=>`<label class="opt"><input type="radio" class="radio" name="rule" value="${v}"${c?" checked":""}> ${t}</label>`,rl=o?o.rule:"none";
+    const read=fd=>{const r=fd.get("rule"),f=fd.get("freq");return {freq:f,days:f==="Every month"?[dow(j.date)]:fd.getAll("day").map(Number),dom:+j.date.slice(8),rule:r,until:r==="year"?j.date.slice(0,4)+"-12-31":r==="date"?fd.get("until")||"":"",win:j.win,rate:j.rate,hours:j.hours}};
+    ask(o?"Change the plan setup":"Set up a repeating plan",`${sm?`<div class="warnbox"><b>${esc(j.cust)} already has a similar plan</b><span>${esc(sm)}. Two plans mean two crews and two invoices.</span><label class="opt"><input type="checkbox" class="check" name="second" required> Set up a second plan anyway</label></div>`:""}<label class="field">How often${sel("freq",FREQ,o?o.freq:"Every 2 weeks")}</label><fieldset id="wdays"><legend>On these days</legend><div class="dgrid">${DAYS.map((d,i)=>`<label class="wd"><input type="checkbox" name="day" value="${i}" aria-label="${d}"${D.includes(i)?" checked":""}><span aria-hidden="true">${d.slice(0,3)}</span></label>`).join("")}</div></fieldset><fieldset><legend>Ending</legend>${eo("none","Until cancelled",rl==="none")}${eo("year","End of the year",rl==="year")}${eo("date","On a date",rl==="date")}<label class="field" id="untilf">Last visit on or before<input class="input" type="date" name="until" min="${plus(j.date,1)}" value="${rl==="date"?o.until:""}"></label></fieldset><div class="sumbox" id="plansum" aria-live="polite"></div>`,o?"Save setup":"Make it repeat",fd=>{
+      const v=read(fd),was=o?rhythm(o)+". "+ends(o):"One time";if(o&&was===rhythm(v)+". "+ends(v))return nothing();
+      priced(j,()=>{j.plan=Object.assign({crew:j.crew.slice(),lead:j.lead,paused:false,ended:false,pending:null,last:null,fail:"",visits:[]},o,v);if(!past)j.disc=DISC[v.freq];if(!E)fill(j);
+        add(j,o?"Repeating plan setup changed":"Made repeating",["edits"],{from:was,to:rhythm(v)+(o?". "+ends(v):""),note:(o?"":ends(v)+". ")+(E?"Later visits are booked when this becomes a booking.":pl(live(j).length,"later visit")+" booked, through "+through(j)+"."+(past?" The discount starts with the next visit.":""))+(sm?" Second plan for this customer.":"")})},{same:true,note:"Repeating plan discount."});
+      toast(o?"Plan setup saved":"Now repeats "+v.freq.toLowerCase(),E?"":pl(live(j).length,"later visit")+" booked.")});
+    const f=dlg.firstChild,u=f.querySelector("[name=until]"),up=()=>{const v=read(new FormData(f)),m=v.freq==="Every month",dt=v.rule==="date",d1=f.querySelector("[name=day]");
+      f.querySelector("#wdays").hidden=m;f.querySelector("#untilf").hidden=!dt;u.disabled=!dt;u.required=dt;
+      const N=v.days.length&&(!dt||v.until)?dates(v,j.date,BOOKED+1).filter(d=>d>j.date).slice(0,BOOKED):[],a=each(j,v,DISC[v.freq]),b=each(j,v,0);
+      d1.setCustomValidity(v.days.length?"":"Pick at least one day.");u.setCustomValidity(dt&&v.until&&v.days.length&&!N.length?"No later visit fits before that date.":"");
+      f.querySelector("#plansum").innerHTML=v.days.length?`<b>${rhythm(v)}, ${j.win}</b><span>${dt&&!v.until?"Pick the end date.":ends(v)+"."}</span>${N.length?`<span>Next: ${N.slice(0,3).map(fmtD).join("; ")}${N.length>3?" and "+(N.length-3)+" more":""}</span>`:""}<span>Each visit ${usd(a)}, tax included. ${usd(r2(b-a))} less than ${usd(b)} without a plan.</span><span>${past?"This visit is finished, so its price stays the same.":"The discount includes this visit."}</span>`:"<span>Pick at least one day.</span>"};
+    f.addEventListener("input",up);up()},
+  planoff(j){const o=rhythm(j.plan);priced(j,()=>{j.plan=null;j.disc=0;add(j,"Made one time",["edits"],{from:o,to:"One time"})},{same:true,note:"No repeating plan discount."});toast("This job is now one time")},
+  planpause(j){const p=j.plan;p.paused=!p.paused;add(j,p.paused?"Repeating plan paused":"Repeating plan resumed",["edits"],{from:p.paused?"Active":"Paused",to:p.paused?"Paused":"Active",note:pl(live(j).length,"booked visit")+(live(j).length===1?" stays.":" stay.")});toast(p.paused?"Plan paused":"Plan resumed")},
+  planend(j){const n=live(j).length;ask("End this plan",`<p>No new visits are added after this. ${n?"The "+pl(n,"visit")+" already booked, through "+through(j)+", "+(n===1?"stays":"stay")+" on the calendar.":"No later visits are booked."}</p>`,"End plan",()=>{
+      Object.assign(j.plan,{ended:true,fail:"",last:null});add(j,"Repeating plan ended",["edits"],{from:j.plan.freq,to:"Ended",note:n?pl(n,"booked visit")+(n===1?" stays":" stay")+" on the calendar.":""});toast("Plan ended",n?pl(n,"booked visit")+(n===1?" stays":" stay")+" on the calendar.":"")},true)},
+  plantime(j){const p=j.plan,mv=["unassigned","upcoming"].includes(j.state);
+    ask("Change the time for the whole plan",`<p>Now ${esc(p.win)}. The new time applies to every later visit and to visits added after them.</p><label class="field">Arrival window${sel("win",WINS.filter(w=>w!==p.win))}</label>${mv?`<label class="opt"><input type="checkbox" class="check" name="mine"> <span>Change this visit too<small>${when(j)}</small></span></label>`:'<p class="hint">This visit is not changed.</p>'}${tell}`,"Change time",fd=>{
+      const w=fd.get("win"),o=p.win,n=live(j).length;p.win=w;p.visits.forEach(v=>delete v.win);p.last=null;
+      add(j,"Plan time changed",["edits"],{from:o,to:w,note:pl(n,"later visit")+" updated."});
+      if(fd.get("mine")&&j.win!==w){const b=when(j);j.win=w;add(j,"Arrival window changed",["edits"],{from:b,to:when(j),note:"With the whole plan.",same:true})}
+      if(fd.get("tell"))sys(j,"New time sent",["msg"],"Text and email to the customer · Sent");
+      const who=[...new Set(p.crew.concat(fd.get("mine")?j.crew:[]))];if(who.length)sys(j,"Crew told about the new time",["msg"],"App notice to "+names(who)+" · Sent");
+      toast("Plan time is now "+w,pl(n,"later visit")+" updated.")});
+    const c=dlg.querySelector("[name=mine]"),w=dlg.querySelector("[name=win]"),v=()=>{if(c)c.setCustomValidity(c.checked&&startOf(j.date,w.value)<=j.clock?"That time has passed for this visit. It is now "+stamp(j.clock)+".":"")};dlg.firstChild.addEventListener("input",v)},
+  planchange(j,i,s){const p=j.plan,L=live(j),here=j.date<L[0].date,at0=id=>id==="this"?j.date:L.find(v=>v.id===id).date;
+    s=s||{freq:FREQ.find(f=>f!==p.freq),from:L[0].id,day:dow(L[0].date)};
+    ask("Change plan",`<p>Now ${esc(rhythm(p))}. You see every date that changes before anything is saved.</p><label class="field">New plan<select class="input" name="freq">${FREQ.map(f=>optn(f,f+(f===p.freq?" (now)":""),f===s.freq)).join("")}</select></label><label class="field">Starting from<select class="input" name="from">${here?optn("this","This visit, "+fmtD(j.date),s.from==="this"):""}${L.map(v=>optn(v.id,vAt(j,v),v.id===s.from)).join("")}</select></label><label class="field" id="dayf">Runs on<select class="input" name="day">${DAYS.map((d,i)=>optn(i,d+"s",i===s.day)).join("")}</select></label><p class="hint" id="fromh" aria-live="polite"></p>`,"Preview changes",fd=>ACT.planpreview(j,"",{freq:fd.get("freq"),from:fd.get("from"),day:+fd.get("day")}));
+    const f=dlg.firstChild,q=n=>f.querySelector("[name="+n+"]"),up=e=>{if(e&&e.target.name==="from")q("day").value=dow(at0(q("from").value));const m=q("freq").value==="Every month",me=q("from").value==="this",a=at0(q("from").value),x=+q("day").value;f.querySelector("#dayf").hidden=m;
+      f.querySelector("#fromh").textContent=me?"This visit only sets the pattern. It is not changed.":m?"That visit keeps its date. Later ones fall on the "+nth(+a.slice(8))+".":x===dow(a)?"That visit keeps its date. Later ones follow the new plan.":"That visit moves forward to the next "+DAYS[x]+". Later ones follow from there."};
+    f.addEventListener("input",up);up()},
+  planpreview(j,i,s){const p=j.plan,R=planRows(j,s),S=planSum(R),fixed=R.rows.some(r=>r.v.fixed!=null&&r.act!=="before"&&r.act!=="cut");
+    const T={before:"Before the start, stays",same:"Stays",move:"Moves",cut:"Cancelled, after the plan ends"};
+    ask("Check the changes",`<div class="sumbox"><b>${esc(rhythm(p))} → ${esc(rhythm(R.rule))}</b><span>${S.txt}</span><span>${S.price}.</span></div><ul class="li pvw" id="preview" tabindex="0" aria-label="Every visit before and after">${R.rows.map(r=>`<li><span class="g"><span>${r.act==="move"?fmtD(r.v.date)+" → <b>"+fmtD(r.to)+"</b>":r.act==="cut"?'<span class="gone-v">'+fmtD(r.v.date)+"</span>":"<b>"+fmtD(r.v.date)+"</b>"}</span><small>${T[r.act]}${r.act==="cut"?"":" · "+(Math.abs(r.now-r.was)>.004?usd(r.was)+" → "+usd(r.now):usd(r.was)+(r.v.fixed!=null?", set by hand, kept":", same price"))}</small>${r.nv&&r.nv.hol==="pending"?`<small class="w-t">${HOL[r.to]}, needs an answer. ${usd(vprice(j,r.nv,"keep"))} if kept</small>`:""}${r.off.length?`<small class="w-t">${esc(and(r.off))} does not work ${DAYS[dow(r.to)]}s, needs reassigning</small>`:""}</span></li>`).join("")}</ul><p class="hint">This visit and past visits are not changed. Visits added later follow the new plan.${fixed?" A price set by hand is kept.":""} Nothing is sent to the customer.</p>`,"Confirm change",()=>{
+      p.fail="";add(j,"Plan change confirmed",["edits"],{from:rhythm(p),to:rhythm(R.rule),note:"Waiting to be applied. "+S.txt+"."});p.pending=Object.assign({},s,{rule:R.rule,t:j.clock});toast("Plan change pending","The plan is paused until it is applied.")},false,()=>ACT.planchange(j,"",s))},
+  plancancel(j){const p=j.plan,q=p.pending;p.pending=null;add(j,"Plan change cancelled",["edits"],{from:rhythm(q.rule),to:rhythm(p),note:"No visit was moved. The plan is "+planSt(p).toLowerCase()+"."});toast("Pending change cancelled","No visit was moved.")},
+  planapply(j){const p=j.plan,o=rhythm(p),R=planRows(j,p.pending),S=planSum(R),K=R.rows.filter(r=>r.act!=="cut"),M=K.filter(r=>r.act==="move"),ch={};
+    K.forEach(r=>ch[r.v.id]={from:r.act==="move"?r.v.date:"",was:r.was});
+    Object.assign(p,{freq:R.rule.freq,days:R.rule.days,dom:R.rule.dom,pending:null,fail:"",visits:p.visits.filter(v=>v.hol==="skip").concat(K.map(r=>r.nv))});sortV(p);
+    sys(j,"Repeating plan changed",["edits"],S.txt+". "+S.price+".");Object.assign(j.hist[0],{from:o,to:rhythm(p)});
+    const off=M.filter(r=>r.off.length);if(off.length)sys(j,"Crew to reassign",["crew"],off.map(r=>fmtD(r.to)+": "+and(r.off)).join("; ")+".");
+    p.last={from:o,to:rhythm(p),t:j.clock,sum:S.txt,price:S.price,ch,cut:R.rows.filter(r=>r.act==="cut").map(r=>r.v.date),off:off.map(r=>({d:r.to,n:r.off})),moved:M.map(r=>({a:r.v.date,b:r.to,n:p.crew.filter(n=>!r.off.includes(n))})),kept:K.filter(r=>r.v.fixed!=null&&r.act!=="before").map(r=>r.to)};
+    toast("Plan changed",S.txt)},
+  planfail(j){const p=j.plan,q=p.pending;p.pending=null;p.fail="A visit was edited while the change was waiting.";sys(j,"Plan change not applied",["edits"],p.fail+" Still "+low(rhythm(p))+".");j.hist[0].warn=1;toast("Plan change not applied","The plan is as it was.")},
+  planlate(j){j.clock=new Date(j.clock.getTime()+1860000);sys(j,"Plan change still waiting",["edits"],"Confirmed more than 30 minutes ago.");toast("30 minutes later","The change is still waiting.")},
+  async plancopy(j){const t=document.getElementById("planmsg");let ok=true;
+    try{await navigator.clipboard.writeText(t.value)}catch(e){t.focus();t.select();ok=document.execCommand("copy")}
+    if(!ok)return toast("Could not copy","Select the message and copy it by hand.");
+    add(j,"Customer message copied",["msg"],{note:"New plan dates. Not sent from here."});toast("Message copied")},
   addprice(j){ask("Add to price",`<div class="g2"><label class="field">Amount before tax<input class="input" type="number" name="a" min="0.01" max="2000" step="0.01" value="25.00" required></label><label class="field">What for<input class="input" name="n" required maxlength="60" value="Extra room"></label></div>`,"Add to price",fd=>{
     const a=+fd.get("a"),n=fd.get("n").trim();priced(j,()=>j.adjust.push({n,a}),{note:"Added "+usd(a)+" before tax: "+n+"."});toast("Added "+usd(a)+" to the price")})},
   rate(j){ask("Change hourly rate",`${scopeHtml(j)}<label class="field">Hourly rate<input class="input" type="number" name="rate" min="1" max="500" step="0.01" value="${j.rate.toFixed(2)}" required></label><p class="hint">${hrs(j.hours)} on this job. The total is worked out again${calc(j).paid?", and any balance or refund due shows under Money":""}.</p>`,"Save rate",fd=>{
@@ -569,11 +702,11 @@ const ACT={
   mnoshow(j){const A=names(waited(j));j.missed.st="noshow";add(j,"Missed visit reviewed",["edits","money"],{from:"Needs review",to:"Customer no-show",note:A?A+" paid for "+dur(j.missed.min)+".":"No waiting time to pay."});
     j.fees.push({n:"No-show fee",a:50,st:"Owed"});add(j,"No-show fee added",["money"],{to:"$50.00 owed",same:true});toast("Approved as customer no-show")},
   mreject(j){j.missed.st="rejected";add(j,"Missed visit reviewed",["edits"],{from:"Needs review",to:"Rejected",note:"No pay for waiting time."});toast("Rejected")},
-  holkeep(j){const h=j.holiday;h.st="keep";add(j,"Holiday visit kept",["edits"],{from:"Needs an answer",to:"Keep",note:fmtD(h.date)+", "+h.n+"."});toast("Visit kept on "+fmtD(h.date))},
-  holskip(j){const h=j.holiday;h.st="skip";add(j,"Holiday visit skipped",["edits"],{from:"Needs an answer",to:"Skip",note:fmtD(h.date)+", "+h.n+". The plan carries on after it."});sys(j,"Skipped visit sent",["msg"],"Email to the customer · Sent");toast("Skipped "+fmtD(h.date))},
-  holmove(j){const h=j.holiday;ask("Reschedule the holiday visit",`<p>${fmtD(h.date)} is ${h.n}. Only this one visit moves.</p><div class="g2"><label class="field">New date<input class="input" type="date" name="date" value="${plus(h.date,1)}" min="${plus(TODAY,1)}" required></label><label class="field">Arrival window${sel("win",WINS,j.plan.win)}</label></div>`,"Reschedule visit",fd=>{
-      h.st="move";h.to=fmtD(fd.get("date"))+", "+fd.get("win");add(j,"Holiday visit rescheduled",["edits"],{from:fmtD(h.date)+", "+j.plan.win,to:h.to,note:h.n+". This visit only."});sys(j,"New time sent",["msg"],"Email to the customer · Sent");toast("Moved to "+h.to)});
-    const d=dlg.querySelector("[name=date]"),v=()=>d.setCustomValidity(d.value===h.date?"That is the holiday. Pick another day.":"");d.addEventListener("input",v)},
+  holkeep(j,i){const v=asks(j).find(x=>!i||x.id===i);v.hol="keep";v.by=ME;add(j,"Holiday visit kept",["edits","money"],{from:"Needs an answer",to:"Keep",note:vAt(j,v)+", "+HOL[v.date]+". "+(v.fixed!=null?"Price set by hand, ":"Customer agreed to ")+usd(vprice(j,v))+"."});toast("Visit kept on "+fmtD(v.date))},
+  holskip(j,i){const v=asks(j).find(x=>!i||x.id===i);v.hol="skip";v.by=ME;add(j,"Holiday visit skipped",["edits"],{from:"Needs an answer",to:"Skip",note:fmtD(v.date)+", "+HOL[v.date]+". The plan carries on after it."});sys(j,"Skipped visit sent",["msg"],"Email to the customer · Sent");toast("Skipped "+fmtD(v.date))},
+  holmove(j){const v=asks(j)[0],h=v.date;ask("Reschedule the holiday visit",`<p>${fmtD(h)} is ${HOL[h]}. Only this one visit moves.</p><div class="g2"><label class="field">New date<input class="input" type="date" name="date" value="${plus(h,1)}" min="${plus(TODAY,1)}" required></label><label class="field">Arrival window${sel("win",WINS,j.plan.win)}</label></div>`,"Reschedule visit",fd=>{
+      const o=vAt(j,v);Object.assign(v,{from:h,date:fd.get("date"),win:fd.get("win"),hol:""});sortV(j.plan);add(j,"Holiday visit rescheduled",["edits"],{from:o,to:vAt(j,v),note:HOL[h]+". This visit only."});sys(j,"New time sent",["msg"],"Email to the customer · Sent");toast("Moved to "+vAt(j,v))});
+    const d=dlg.querySelector("[name=date]"),c=()=>d.setCustomValidity(d.value===h?"That is the holiday. Pick another day.":d.value===j.date||j.plan.visits.some(x=>x.date===d.value)?"There is already a visit that day.":"");d.addEventListener("input",c)},
   photo(j,g){const o=j.photos[g]++;add(j,g+" photo added",["edits"],{from:o+(o===1?" photo":" photos"),to:j.photos[g]+(o===0?" photo":" photos")});toast("Added "+g.toLowerCase()+" photo")},
   check(j,i){const [r,t]=i.split(".").map(Number),x=j.check[r].t[t];x.d=!x.d;add(j,"Checklist: "+j.check[r].r+", "+x.n,["crew","edits"],{from:x.d?"Not done":"Done",to:x.d?"Done":"Not done"});toast(x.n+(x.d?" checked off":" unchecked"))},
   report(j){ask("Report an issue",`<label class="field">What happened<textarea class="input" name="x" required maxlength="200">Broken blind in the bedroom.</textarea></label>`,"Report issue",fd=>{
